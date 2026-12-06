@@ -46,6 +46,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,label:focus-visible{out
 .status{font-size:12.5px;color:var(--muted);margin-top:8px}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:#1b1540;color:#fff;border:1px solid var(--acc);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:30;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%)}
+.saveind{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:800;background:#16224a;border:1px solid var(--line);max-width:92vw;text-align:center}
+.saveind.wait{border-color:var(--ice);color:var(--ice)}.saveind.ok{border-color:var(--good);color:var(--good)}.saveind.bad{border-color:var(--bad);color:#ffd6d6;background:#3a1218}
 /* bottom nav */
 .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(6,10,20,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 .nav div{max-width:820px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
@@ -513,6 +515,7 @@ textarea{background:#0e1630;border:1px solid var(--line);color:var(--ink);border
   </div>
 </section>
 
+<div class="saveind" id="saveInd" role="status" aria-live="polite" hidden></div>
 <div class="toast" id="aToast" role="status" aria-live="polite"></div>
 </div>
 
@@ -526,6 +529,7 @@ textarea{background:#0e1630;border:1px solid var(--line);color:var(--ink);border
   </div>
 </nav>
 
+<script type="application/json" id="league-state">{"v": 1, "riders": {"u_4uSl0uJsujC9TM8JnYSHuw": {"days": {}, "drink": "beer", "emoji": "🐺", "joined": 1796580271050, "name": "NamSnow", "prep": {}, "updated": 1796582986305}}}</script>
 <script>
 {
 const MAX=5;
@@ -588,12 +592,13 @@ function confetti(){ if(matchMedia("(prefers-reduced-motion: reduce)").matches) 
     p.style.animationDelay=(Math.random()*.3)+"s"; p.style.transform=`rotate(${Math.random()*360}deg)`; box.appendChild(p); }
   document.body.appendChild(box); setTimeout(()=>box.remove(),1800); }
 let assets=null;
-let riders={},myId=null,isOwner=false,mode="connecting",col=null;
+function readState(){ try{ const o=JSON.parse(document.getElementById("league-state").textContent||"{}"); return (o&&o.riders&&typeof o.riders==="object")?o.riders:{}; }catch(e){ return {}; } }
+let riders=readState(),myId=null,isOwner=false,mode="connecting",art=null;
 let form={emoji:EMOJI[0],drink:"coffee"};
 let sel=(DAYS.filter(d=>openAt(d[1]).getTime()<=Date.now()).pop()||DAYS[0])[0];
 let parsed=null, uploading=false, sumT=null;
 const LS="crewLeagueLocal2";
-function normalize(snap){ const out={}; const list=Array.isArray(snap)?snap:(snap&&(snap.docs||snap.documents||snap.items))||[];
+function normalize_unused(snap){ const out={}; const list=Array.isArray(snap)?snap:(snap&&(snap.docs||snap.documents||snap.items))||[];
   list.forEach(d=>{ if(!d) return; const id=d.id; const data=typeof d.data==="function"?d.data():(d.data??d); if(id&&data&&typeof data==="object") out[id]=data; }); return out; }
 const me=()=>myId&&riders[myId];
 
@@ -659,7 +664,7 @@ function renderLog(){ if(document.activeElement&&document.activeElement.id==="su
       ${!assets&&mode!=="connecting"?`<p class="small muted" style="margin:6px 0 0">Photo uploads need access to interact with this page on claude.ai.</p>`:""}
       <label class="f" style="margin-top:12px">Day summary: the story, the wipeouts, the vibe
         <textarea id="sumIn" maxlength="600" rows="4" placeholder="First chair at 8:30, Sam ate it off the lift, the blue under the quad was perfect corduroy…">${esc(e.summary||"")}</textarea></label>
-      <div class="small muted" id="sumMsg">Saves automatically. These become the season collage.</div></div>`;
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn ghost" data-savesum="1" style="min-height:40px;padding:8px 14px">Save summary</button><span class="small muted" id="sumMsg">These become the season collage.</span></div></div>`;
     if(e.st&&x.src!=="gpx") h+=`<button type="button" class="rm" data-st="" style="margin-top:12px;border-color:var(--line);color:var(--muted)">Clear this day</button>`;
   }
   $("aLog").innerHTML=h;
@@ -687,6 +692,7 @@ function renderLeague(){ $("lBoard").innerHTML=boardHTML(true); treat("lTreat");
 function renderGear(){ const m=me(); const full=Object.keys(riders).length>=MAX;
   $("gTitle").textContent=m?"My profile":"Join the crew";
   $("gForm").hidden=!m&&(full||!(mode==="live"||mode==="local"));
+  $("gTitle").textContent=m?"My profile":mode==="readonly"?"View only":"Join the crew";
   $("jGo").textContent=m?"Save profile":"Join the crew";
   if(m&&document.activeElement!==$("jName")&&!$("jName").dataset.dirty) $("jName").value=m.name||"";
   $("jEmoji").innerHTML=EMOJI.map(e=>`<button type="button" data-e="${e}" class="${e===form.emoji?"on":""}" aria-label="Avatar ${e}">${e}</button>`).join("");
@@ -698,16 +704,33 @@ function renderGear(){ const m=me(); const full=Object.keys(riders).length>=MAX;
 }
 function renderChip(){ const m=me(); $("meAv").textContent=m?emojiOk(m.emoji):"🏂"; $("meName").textContent=m?m.name:"Join"; }
 function setStatus(){ const n=Object.keys(riders).length;
-  $("aStatus").textContent=mode==="live"?`Live · ${n}/${MAX} riders · syncs for the whole crew`:mode==="readonly"?`View only. Ask the owner for access to interact so you can join · ${n}/${MAX} riders`:mode==="local"?"Offline preview: saved on this device only. Open the shared claude.ai link and sign in to compete.":"Connecting to the league…"; }
+  $("aStatus").textContent=mode==="live"?`Live · ${n}/${MAX} riders · each save updates the page for the whole crew`:mode==="readonly"?`View only: ask the owner to invite you by email with “Can edit” access so you can join · ${n}/${MAX} riders`:mode==="local"?"Offline preview: saved on this device only. Open the shared claude.ai link and sign in to compete.":"Connecting to the league…"; }
 function renderAll(){ setStatus(); renderChip(); renderHome(); renderLog(); renderLeague(); renderGear(); if(parsed) renderGpx(); }
 
-/* ===== save ===== */
-let saveT=null,saving=false,pending=false;
-function queueSave(){ pending=true; clearTimeout(saveT); saveT=setTimeout(flush,500); }
-async function flush(){ if(saving||!pending) return; pending=false; saving=true; const m=me(); if(!m){saving=false;return;} m.updated=Date.now();
-  try{ if(mode==="live") await col.doc(myId).set(m); else { try{localStorage.setItem(LS,JSON.stringify(m));}catch(e){} } }catch(e){ toast("Couldn't save. Check your access."); }
-  saving=false; if(pending) flush(); }
-function change(fn){ const m=me(); if(!m) return; m.days=m.days||{}; const b=seasonScore(m); fn(m); const d=seasonScore(m)-b; if(d) toast(`${d>0?"+":""}${d} aura · ${pickHype(d)}`); renderAll(); queueSave(); }
+/* ===== save: the league lives inside the page; each save publishes a new version ===== */
+let saveT=null,saving=false,pending=false,baseSrc=null;
+const SS="auraPending", SF="auraFlash";
+function ind(t,cls){ const e=$("saveInd"); if(!t){ e.hidden=true; return; } e.textContent=t; e.className="saveind "+(cls||""); e.hidden=false; }
+function stash(){ const m=me(); if(!m||mode!=="live") return; try{ sessionStorage.setItem(SS,JSON.stringify({id:myId,r:m,sel,hash:location.hash,tries:0})); }catch(e){} }
+function queueSave(ms){ const m=me(); if(!m) return; m.updated=Date.now(); pending=true; stash(); clearTimeout(saveT); saveT=setTimeout(flush,ms||1500); if(mode==="live") ind("Unsaved changes…","wait"); }
+async function getSrc(){ if(baseSrc) return baseSrc;
+  for(const u of ["index.html",location.href.split("#")[0]]){ try{ const r=await fetch(u,{cache:"no-store"}); if(r.ok){ const t=await r.text();
+    if(/^\s*<!DOCTYPE html>/i.test(t)&&t.split('<script type="application/json" '+'id="league-state">').length===2) return baseSrc=t; } }catch(e){} } return null; }
+function buildDoc(src){ const json=JSON.stringify({v:1,riders}).replace(/</g,"\\u003c");
+  return src.replace(/(<script type="application\/json" id="league-state">)[\s\S]*?(<\/script>)/,(_,a,b)=>a+json+b); }
+function failSave(msg){ saving=false; pending=false; try{ sessionStorage.removeItem(SS); }catch(e){} riders=readState(); ind(msg,"bad"); renderAll(); setTimeout(()=>ind(""),9000); }
+async function publishNow(flash){
+  if(mode==="local"){ const m=me(); try{ if(m) localStorage.setItem(LS,JSON.stringify(m)); }catch(e){} ind(""); if(flash) toast(flash.msg); return; }
+  if(mode!=="live"||!art){ failSave("Not saved: this view can't save. Open the claude.ai link signed in with your invited email."); return; }
+  saving=true; ind("Saving…","wait"); try{ if(flash) sessionStorage.setItem(SF,JSON.stringify(flash)); }catch(e){}
+  const src=await getSrc(); if(!src){ failSave("Not saved: couldn't read the page source. Reload and try again."); return; }
+  try{ await art.publish(buildDoc(src)); setTimeout(()=>{ if(saving){ saving=false; ind("Saved ✓","ok"); setTimeout(()=>ind(""),2500); } },6000); }
+  catch(e){ const c=String((e&&(e.code||e.reason||e.message))||e);
+    if(/conflict/i.test(c)){ ind("Someone else just saved. Merging…","wait"); return; }
+    try{ sessionStorage.removeItem(SF); }catch(x){}
+    failSave(/not_writer|not_granted|denied|permission/i.test(c)?"Not saved: your access is view-only. Ask the owner to invite your email with “Can edit”.":"Not saved ("+c+"). Try again."); } }
+async function flush(){ if(saving||!pending) return; pending=false; await publishNow(); }
+function change(fn){ const m=me(); if(!m||mode==="readonly") return; m.days=m.days||{}; const b=seasonScore(m); fn(m); const d=seasonScore(m)-b; if(d) toast(`${d>0?"+":""}${d} aura · ${pickHype(d)}`); renderAll(); queueSave(); }
 
 /* ===== GPX parsing ===== */
 const R=6371000, rad=x=>x*Math.PI/180;
@@ -788,7 +811,7 @@ async function addPhotos(files){ const m=me(); if(!m||!assets||uploading) return
   const room=5-d.photos.length; const list=[...files].filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)).slice(0,room); if(!list.length) return;
   uploading=true; renderLog(); let ok=0;
   for(const f of list){ try{ const blob=await shrink(f); if(blob.size>20e6) throw 0; const r=await assets.upload(blob); d.photos.push({id:String(r.id)}); ok++; }catch(e){ toast("A photo couldn't upload"); } }
-  m.days[id]=d; uploading=false; if(ok){ toast(`📸 ${ok} memor${ok===1?"y":"ies"} saved`); } renderAll(); queueSave(); }
+  m.days[id]=d; uploading=false; renderAll(); if(ok){ m.updated=Date.now(); stash(); await publishNow({msg:`📸 ${ok} memor${ok===1?"y":"ies"} saved`}); } }
 function zoom(src){ const o=document.createElement("div"); o.className="lightbox"; o.innerHTML=`<img src="${src}" alt="Photo">`; o.addEventListener("click",()=>o.remove()); document.body.appendChild(o); }
 document.addEventListener("click",e=>{ const im=e.target.closest("img[data-zoom]"); if(im) zoom(im.dataset.zoom); });
 
@@ -796,11 +819,13 @@ document.addEventListener("click",e=>{ const im=e.target.closest("img[data-zoom]
 $("aDays").addEventListener("click",e=>{ const b=e.target.closest("[data-day]"); if(b){ sel=b.dataset.day; renderLog(); }});
 $("aLog").addEventListener("change",e=>{ if(e.target.id==="phIn"){ addPhotos(e.target.files); e.target.value=""; } });
 $("aLog").addEventListener("input",e=>{ if(e.target.id!=="sumIn") return; const m=me(); if(!m) return; m.days=m.days||{}; const d=m.days[sel]||{}; d.summary=e.target.value.slice(0,600); m.days[sel]=d;
-  $("sumMsg").textContent="Saving…"; clearTimeout(sumT); sumT=setTimeout(()=>{ queueSave(); $("sumMsg").textContent="Saved ✓"; renderHome(); renderLeague(); },700); });
+  m.updated=Date.now(); stash(); $("sumMsg").textContent="Not saved yet: tap Save summary (or tap outside the box)."; });
+$("aLog").addEventListener("focusout",e=>{ if(e.target.id==="sumIn"&&me()) { pending=true; flush(); } });
 $("aLog").addEventListener("click",async e=>{ const b=e.target.closest("button"); if(!b||!isOpen(sel)) return;
   if(b.dataset.delph!==undefined){ const m=me(); const d=m.days[sel]; const i=+b.dataset.delph; const p=d&&d.photos&&d.photos[i]; if(!p) return;
     if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="?"; b.style.background="var(--bad)"; return; }
     d.photos.splice(i,1); try{ if(assets) await assets.delete(p.id); }catch(err){} renderAll(); queueSave(); return; }
+  if(b.dataset.savesum){ pending=true; flush(); return; }
   if(b.dataset.cleargpx) change(m=>{ const d=m.days[sel]; if(d){ delete d.gpx; d.st="went"; } });
   else if(b.dataset.st!==undefined) change(m=>{ const cur=m.days[sel]||{}; if(!b.dataset.st) delete m.days[sel]; else m.days[sel]={...cur,st:b.dataset.st}; });
   else if(b.dataset.inc||b.dataset.dec) change(m=>{ const k=b.dataset.inc||b.dataset.dec; const d=m.days[sel]||{st:"went"}; d[k]=num(num(d[k])+(b.dataset.inc?1:-1)); m.days[sel]=d; });
@@ -823,10 +848,12 @@ $("aJoin").addEventListener("submit",e=>{ e.preventDefault(); const name=$("jNam
   if(Object.entries(riders).some(([id,r])=>id!==myId&&(r.name||"").toLowerCase()===name.toLowerCase())){ toast("That username is taken"); return; }
   const had=!!me(); if(!had&&Object.keys(riders).length>=MAX){ toast("The crew is full"); return; }
   riders[myId]={...(me()||{days:{},prep:{},joined:Date.now()}),name,emoji:form.emoji,drink:form.drink}; delete $("jName").dataset.dirty;
-  toast(had?"Profile saved":`Welcome, ${name}. Time to auramaxx.`); if(!had) confetti(); renderAll(); pending=true; flush(); if(!had) location.hash="#home"; });
+  if(mode==="readonly"){ riders=readState(); toast("View-only access: you can't join yet"); return; }
+  riders[myId].updated=Date.now(); stash(); renderAll(); toast(had?"Saving profile…":"Joining…");
+  publishNow(had?{msg:"Profile saved ✓"}:{msg:`Welcome, ${name}. Time to auramaxx.`,confetti:1,hash:"#home"}); });
 $("lBoard").addEventListener("click",async e=>{ const b=e.target.closest("[data-rm]"); if(!b||!isOwner||mode!=="live") return;
   if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Tap again to remove"; return; }
-  try{ await col.doc(b.dataset.rm).delete(); toast("Rider removed"); }catch(err){ toast("Couldn't remove rider"); } });
+  delete riders[b.dataset.rm]; renderAll(); publishNow({msg:"Rider removed"}); });
 $("copyBtn").addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(SHARE_URL); $("copyBtn").textContent="✓ Link copied"; setTimeout(()=>$("copyBtn").textContent="Copy invite link",2000); }
   catch(e){ $("copyMsg").innerHTML=`Copy this link: <b style="user-select:all">${SHARE_URL}</b>`; } });
 
@@ -852,18 +879,25 @@ setInterval(()=>{ renderHome(); },30000);
 
 /* ===== start ===== */
 route(); renderAll();
-function goLocal(){ if(mode==="live") return; mode="local"; myId="local";
-  try{ const s=JSON.parse(localStorage.getItem(LS)||"null"); if(s&&typeof s==="object") riders={local:s}; }catch(e){} renderAll(); }
+function goLocal(){ if(mode==="live"||mode==="readonly") return; mode="local"; myId="local";
+  try{ const l=JSON.parse(localStorage.getItem(LS)||"null"); if(l&&typeof l==="object") riders.local=l; }catch(e){} renderAll(); }
+function resume(){ /* after a reload caused by any save: re-apply my unsaved edit, show the flash message */
+  let p=null,fl=null; try{ p=JSON.parse(sessionStorage.getItem(SS)||"null"); fl=JSON.parse(sessionStorage.getItem(SF)||"null"); }catch(e){}
+  if(p&&p.id===myId&&p.r){ if(p.sel) sel=p.sel; const cur=riders[myId];
+    if(!cur||(cur.updated||0)<(p.r.updated||0)){ if((p.tries||0)>=3){ sessionStorage.removeItem(SS); ind("Couldn't save after 3 tries. Make the change again.","bad"); return; }
+      riders[myId]=p.r; p.tries=(p.tries||0)+1; try{ sessionStorage.setItem(SS,JSON.stringify(p)); }catch(e){} renderAll(); publishNow(fl); return; }
+    sessionStorage.removeItem(SS); }
+  if(fl){ sessionStorage.removeItem(SF); if(riders[myId]){ toast(fl.msg); if(fl.confetti) confetti(); if(fl.hash&&location.hash!==fl.hash) location.hash=fl.hash; } } }
 (async()=>{ const fb=setTimeout(goLocal,10000);
   try{ if(!window.claude||typeof window.claude.use!=="function"){ clearTimeout(fb); goLocal(); return; }
-    const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
-    if(!db||!user){ clearTimeout(fb); goLocal(); return; }
+    const [user,a]=await Promise.all([window.claude.use("user"),window.claude.use("artifact")]);
+    clearTimeout(fb);
+    if(!user){ mode="readonly"; renderAll(); return; }
     myId=await user.id(); try{ isOwner=!!(await user.isOwner()); }catch(e){}
-    claude.use("assets").then(a=>{ assets=a; renderLog(); }).catch(()=>{});
-    let canWrite=null; try{ canWrite=await user.can("data.write"); }catch(e){}
-    col=db.collection("riders");
-    col.onSnapshot(snap=>{ clearTimeout(fb); const fresh=normalize(snap); if(myId&&riders[myId]&&(pending||saving)) fresh[myId]=riders[myId];
-      riders=fresh; mode=canWrite===false?"readonly":"live"; renderAll(); }, ()=>{ clearTimeout(fb); goLocal(); });
+    let canEdit=null; try{ canEdit=await user.canEdit(); }catch(e){}
+    art=a; mode=(a&&canEdit!==false)?"live":"readonly";
+    claude.use("assets").then(x=>{ assets=x; renderLog(); }).catch(()=>{});
+    renderAll(); if(mode==="live") resume();
   }catch(e){ clearTimeout(fb); goLocal(); } })();
 }
 </script>

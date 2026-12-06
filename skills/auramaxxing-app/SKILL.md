@@ -8,7 +8,7 @@ description: Use when changing, extending, debugging or republishing the Auramax
 A friends league for 5 snowboarders from Framingham, MA, riding the 2026–27 Indy Pass season. One self-contained HTML file (`index.html`) published as a claude.ai artifact. Every change must keep the look, voice, data shape and scoring identical unless the owner explicitly asks to change them.
 
 - Live artifact: https://claude.ai/artifact/PAD7zRAThgF7YamFsMcaYF · slug `b37236c7-9bd2-4172-aee6-e48e889e4f30` · title `Auramaxxing 26/27`
-- Repo: `index.html` (the app), `tests/e2e.py` (must pass), `tests/data/` (sample GPX + photo), `skills/auramaxxing-app/SKILL.md` (this file)
+- Repo: `index.html` (the app), `tests/e2e.py` (must pass: 7 scenarios incl. friend join, save collision, view-only, refused save), `tests/data/` (sample GPX + photo), `skills/auramaxxing-app/SKILL.md` (this file)
 
 ## Golden rules
 1. **One file, no build step.** HTML + CSS + vanilla JS in `index.html`. No frameworks. Fonts only from Google Fonts (Big Shoulders Display + Inter). No remote images; the artifact CSP blocks them.
@@ -17,6 +17,7 @@ A friends league for 5 snowboarders from Framingham, MA, riding the 2026–27 In
 4. **Phone first.** Test at 360–390px wide. Tap targets ≥44px, inputs 16px, nothing wider than the screen.
 5. **Run `python tests/e2e.py` before publishing.** If you change scoring or DAYS, update the expected numbers in the test in the same change.
 6. **Republish to the same slug** (never create a new artifact). The link is already shared with the crew.
+7. **⚠️ Carry the live league data over on every code publish.** The scores live *inside the page* in `<script type="application/json" id="league-state">`. Before publishing a code change, `read_artifact` the live page, copy its `league-state` JSON into your `index.html`, then publish. Publishing the repo copy as-is would roll back everyone's scores to the repo snapshot.
 
 ## Season plan (single source of truth = the Plan tab)
 Indy Pass: 2 free days per resort, 25% off a 3rd. Indy Base blackout windows 2026–27: **Dec 19–Jan 3, Jan 16–18, Feb 13–15** (Indy+ has none).
@@ -67,21 +68,34 @@ The Plan tab states decisions only: no version history, no "what changed" notes,
 - Day match is by local date; location must be within 12 km of the day's resort coordinates. d10/d11 accept Loveland, Jay or Greek Peak coordinates. 03-05 → d10, 03-07 → d11, 03-06 → d11 only if d10 already holds a 03-05 GPX.
 - Only the summary is saved, never the file: `gpx:{ok,n:{g,b,k,d},runs,vft,mi,top,date,at}`.
 
-## Data model (claude.ai `db`, collection `riders`, doc id = `await user.id()`)
+## Data model (stored inside the page)
+Why: claude.ai only lets people *outside the owner's account* write saved `db` data if they are the owner, so friends' saves were silently refused. Email invitees with **Can edit** *can* publish new versions of the page, so the league state is embedded in the HTML and every save republishes the page.
+```html
+<script type="application/json" id="league-state">{"v":1,"riders":{ "<userId>": {...} }}</script>   <!-- '<' written as \u003c -->
+```
 ```js
-riders/{userId} = {
+riders[userId] = {                               // userId = await claude.use("user").id()
   name, emoji, drink: "beer"|"coffee"|"chai", joined, updated,
   prep: { p1:true, ... },                       // ready-to-ride checklist (PREP)
   days: { d1: { st:"went"|"missed", g,b,k,d,s,f,c,   // manual counts (s=stunts, f=lift falls, c=falls on camera)
                 gpx:{...}, photos:[{id}], summary } }
 }
 ```
+Save flow (`/* ===== save ===== */`):
+- `queueSave()` debounces 1.5s and stashes my edit in `sessionStorage` (`auraPending`). `publishNow()` fetches the page's own source (`index.html`, else `location.href`), swaps the JSON in `league-state` (`buildDoc`), and calls `art.publish(html)`. Every open view reloads to the new version.
+- After a reload, `resume()` re-applies my stashed edit if the page's copy is older (a `conflict` from someone else's save at the same moment) and republishes, up to 3 tries. Flash messages (welcome, saved) survive the reload via `auraFlash`.
+- Joins and saves are **never** shown as successful until the publish goes through. Refusals (`not_writer`/`not_granted`) show the red `#saveInd` banner and revert local state.
+- The summary saves on Save, or when the textarea loses focus. It doesn't save per keystroke, because each save reloads the page.
+- Modes: `live` (user + artifact capability, `canEdit()` not false), `readonly` (Viewers or the public link: no join form, clear status), `local` (opened as a file: offline preview, localStorage `crewLeagueLocal2`).
+- Each client changes only its own rider by convention. Only the owner sees "Remove rider".
+- The legacy `db` collection `riders` is unused now (it held NamSnow, which was migrated into the page).
+
 Capability declaration (keep exactly unless asked):
 ```json
-{"db":{"rules":[{"path":"riders","read":"view","write":"owner"},{"path":"riders/{self}","read":"view","write":"interact"}]},
- "user":{}, "assets":{"upload":"interact"}}
+{"artifact":{}, "user":{}, "assets":{"upload":"interact"},
+ "db":{"rules":[{"path":"riders","read":"view","write":"owner"},{"path":"riders/{self}","read":"view","write":"interact"}]}}
 ```
-Everyone can read. Each rider writes only their own doc. Only the owner can remove riders. Max 5 riders (`MAX`). Photos: ≤5 per day, downscaled client-side to 1600px JPEG, uploaded with `assets.upload`, served at `/_blob/<id>`. Writes are debounced (`queueSave` → `flush`, one at a time). Without `window.claude` the page falls back to **offline preview** (localStorage key `crewLeagueLocal2`).
+The artifact's sharing is **public** (anyone with the link can view). Tool calls that publish or declare need `shared_live:"public"` and `artifact_title:"Auramaxxing 26/27"`. Friends must be invited **by email with Can edit** to save. Photos: ≤5 per day, downscaled client-side to 1600px JPEG, uploaded with `assets.upload`, served at `/_blob/<id>`.
 
 ## App structure
 Hash routes, one `<section class="view" id="v-…">` each: `#home`, `#plan`, `#log`, `#gpx`, `#league` (nav label "Aura"), `#gear` (profile + checklist), `#help` (how it works + demo day). The bottom nav holds 5 tabs: Home, Plan, Log, GPX, Aura. Help is reached from the `?` button and the Home card. Old `#aura` links redirect to `#league`.
@@ -98,6 +112,6 @@ Hash routes, one `<section class="view" id="v-…">` each: `#home`, `#plan`, `#l
 ## Workflow for an editor
 1. Read this skill and `index.html`. Make the change in `index.html` only.
 2. `python tests/e2e.py`, then also look at the page at 390px (Playwright screenshot) for anything visual.
-3. Republish to slug `b37236c7-9bd2-4172-aee6-e48e889e4f30` with the artifact tools (`publish_files` with `as: "index.html"`, `base_version` from `get_artifact`). If you add a capability, declare it first (whole declaration, see above), then publish.
+3. **Merge the live data first:** `read_artifact` the slug, copy the `league-state` JSON block into your `index.html`, then rerun the test. Republish to slug `b37236c7-9bd2-4172-aee6-e48e889e4f30` (`publish_files` with `as: "index.html"`, `base_version` from `get_artifact`, `shared_live:"public"`, `artifact_title:"Auramaxxing 26/27"`). If you add a capability, declare it first (whole declaration, see above), then publish.
 4. Commit to the repo with a short message describing the change for the crew.
-5. Never wipe or rewrite riders' data. If a data migration is unavoidable, read with `db_list`, then write with `ifVersion`, one doc at a time.
+5. Never wipe or rewrite riders' data. A data migration means editing the embedded `league-state` JSON from the *live* page, never from an old repo copy.

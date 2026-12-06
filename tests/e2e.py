@@ -1,61 +1,120 @@
 """End-to-end check for index.html.
 
-Mocks claude.ai's page runtime (window.claude.use -> db, user, assets), freezes the
-clock on a resort day, then joins, applies a GPX, logs a stunt, uploads photos and
-writes a summary. Fails on any page error or wrong score.
+The league is stored inside the page (<script id="league-state">); every save calls
+claude.use("artifact").publish(html) and all open views reload to the new version.
+This test mocks that runtime: publish() captures the HTML, and the test "reloads" by
+opening the published HTML in the same tab (sessionStorage survives, like a real reload).
+
+Scenarios: owner sees seeded rider · friend joins · GPX + stunt + photo + summary ·
+save collision (conflict) is merged · view-only friend can't join · refused save shows
+an error and no false "welcome".
 
 Run:  pip install playwright && playwright install chromium && python tests/e2e.py
 """
-import datetime, pathlib, sys
+import datetime, json, pathlib, re, sys, tempfile
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = (ROOT / "index.html").as_uri()
 DATA = ROOT / "tests" / "data"
+TMP = pathlib.Path(tempfile.mkdtemp())
+DAY = datetime.datetime(2026, 12, 13, 16, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=-5)))
 
-MOCK = """
-(()=>{ const store={}; let subs=[];
- const snap=()=>({docs:Object.entries(store).map(([id,d])=>({id,data:()=>JSON.parse(JSON.stringify(d))}))});
- const emit=()=>subs.forEach(f=>f(snap()));
- const db={collection:()=>({onSnapshot:(cb)=>{subs.push(cb); setTimeout(()=>cb(snap()),50); return ()=>{};},
-   doc:(id)=>({set:async(d)=>{store[id]=JSON.parse(JSON.stringify(d)); window.__saved=store; emit();},
-               delete:async()=>{delete store[id]; emit();}})})};
- store["friend"]={name:"PowderPriya",emoji:"🐧",drink:"beer",days:{d1:{st:"went",g:2,b:4,k:1,f:1,summary:"Corduroy heaven."}}};
- let n=0; const assets={upload:async()=>({id:"a"+(++n)}),delete:async()=>{}};
- const user={id:async()=>"me",isOwner:async()=>true,can:async()=>true};
- window.claude={use:async(name)=>({db,user,assets})[name]||null};
-})();
-"""
+def mock(uid, can_edit=True, fail=None):
+    return """
+(()=>{ const CFG=%s;
+ let n=0, conflictOnce=CFG.fail==="conflict"&&!sessionStorage.getItem("__c");
+ const artifact={publish:async(html)=>{
+   if(CFG.fail==="not_writer") { const e=new Error("not_writer"); e.code="not_writer"; throw e; }
+   if(conflictOnce){ sessionStorage.setItem("__c","1"); window.__conflict=true; const e=new Error("conflict"); e.code="conflict"; throw e; }
+   window.__published=html; }};
+ const assets={upload:async()=>({id:"img"+Date.now()+(n++)}),delete:async()=>{}};
+ const user={id:async()=>CFG.uid,isOwner:async()=>CFG.uid==="u_4uSl0uJsujC9TM8JnYSHuw",canEdit:async()=>CFG.canEdit,can:async()=>CFG.canEdit};
+ window.claude={use:async(name)=>({artifact,user,assets})[name]||null};
+ window.fetch=async()=>({ok:true,text:async()=>await window.getSrc()});
+})();""" % json.dumps({"uid": uid, "canEdit": can_edit, "fail": fail})
+
+class Tab:
+    def __init__(self, browser, uid, **kw):
+        self.ctx = browser.new_context(viewport={"width": 390, "height": 860})
+        self.pg = self.ctx.new_page()
+        self.errs = []
+        self.pg.on("pageerror", lambda e: self.errs.append(str(e)))
+        self.pg.clock.install(time=DAY)
+        self.cur = ROOT / "index.html"
+        self.pg.expose_function("getSrc", lambda: self.cur.read_text())
+        self.pg.add_init_script(mock(uid, **kw))
+    def open(self, path, hash="#home"):
+        self.cur = path
+        self.pg.goto(path.as_uri() + hash); self.pg.reload(); self.pg.wait_for_timeout(400)  # always a real reload
+    def reload_published(self, hash="#home"):
+        """Simulate the platform reload after a successful publish."""
+        self.pg.wait_for_function("window.__published", timeout=5000)
+        html = self.pg.evaluate("window.__published")
+        p = TMP / f"v{len(list(TMP.iterdir()))}.html"; p.write_text(html)
+        self.open(p, hash); return p
+    def board(self):
+        self.pg.goto(self.cur.as_uri() + "#league"); self.pg.wait_for_timeout(300)
+        return self.pg.inner_text("#lBoard")
+
+def check(cond, msg):
+    if not cond: sys.exit("FAIL: " + msg)
 
 def main():
-    errs = []
     with sync_playwright() as p:
         b = p.chromium.launch()
-        pg = b.new_page(viewport={"width": 390, "height": 860})
-        pg.on("pageerror", lambda e: errs.append(str(e)))
-        pg.add_init_script(MOCK)
-        # Sun Dec 13 2026, 4pm Eastern: day d1 (Pats Peak) is unlocked
-        pg.clock.install(time=datetime.datetime(2026, 12, 13, 16, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=-5))))
-        pg.goto(URL + "#gear"); pg.wait_for_timeout(400)
-        assert "Live" in pg.inner_text("#aStatus"), pg.inner_text("#aStatus")
-        pg.fill("#jName", "SendItSam"); pg.click('[data-dr="chai"]'); pg.click("#jGo"); pg.wait_for_timeout(300)
-        pg.goto(URL + "#gpx"); pg.set_input_files("#gpxIn", str(DATA / "pats-peak-sample.gpx")); pg.wait_for_timeout(400)
-        pg.click("#gpxApply"); pg.wait_for_timeout(400)
-        pg.click('[data-inc="s"]'); pg.wait_for_timeout(200)          # +100 stunt (manual, kept with GPX)
-        pg.set_input_files("#phIn", [str(DATA / "photo-sample.jpg")]); pg.wait_for_timeout(800)
-        pg.fill("#sumIn", "Test summary"); pg.wait_for_timeout(1200)
-        day = pg.evaluate("window.__saved.me.days.d1")
-        # sample GPX = 2 green, 2 blue, 1 black, 1 double black -> 100+40+60+40+50 = 290, +100 stunt
-        assert day["gpx"]["n"] == {"g": 2, "b": 2, "k": 1, "d": 1}, day["gpx"]
-        assert len(day["photos"]) == 1 and day["summary"] == "Test summary", day
-        pg.goto(URL + "#league"); pg.wait_for_timeout(300)
-        board = pg.inner_text("#lBoard")
-        assert "390" in board and "295" in board, board          # Priya: 100+40+120+40-5
-        pg.goto(URL + "#help"); pg.wait_for_timeout(200)
-        assert pg.inner_text("#dmTot").startswith("445"), pg.inner_text("#dmTot")
+
+        # 1. Owner opens: seeded NamSnow is on the board, status is Live
+        own = Tab(b, "u_4uSl0uJsujC9TM8JnYSHuw"); own.open(ROOT / "index.html")
+        check("Live" in own.pg.inner_text("#aStatus"), "owner not live")
+        check("NamSnow" in own.board(), "seeded rider missing")
+
+        # 2. Friend joins from his own account -> publish -> reload: both riders present
+        nav = Tab(b, "u_naveen"); nav.open(ROOT / "index.html", "#gear")
+        nav.pg.fill("#jName", "Naveen"); nav.pg.click('[data-dr="chai"]'); nav.pg.click("#jGo")
+        v1 = nav.reload_published()
+        board = nav.board(); check("Naveen" in board and "NamSnow" in board, "join not saved: " + board)
+        check(nav.pg.inner_text("#meName") == "Naveen", "chip not updated")
+
+        # 3. GPX + stunt + photo + summary, each saved via publish/reload
+        nav.pg.goto(v1.as_uri() + "#gpx"); nav.pg.wait_for_timeout(300)
+        nav.pg.set_input_files("#gpxIn", str(DATA / "pats-peak-sample.gpx")); nav.pg.wait_for_timeout(400)
+        nav.pg.click("#gpxApply"); v2 = nav.reload_published("#log")
+        nav.pg.click('[data-inc="s"]'); v3 = nav.reload_published("#log")
+        nav.pg.set_input_files("#phIn", [str(DATA / "photo-sample.jpg")]); v4 = nav.reload_published("#log")
+        nav.pg.fill("#sumIn", "Pats was icy but fun"); nav.pg.click('[data-savesum="1"]'); v5 = nav.reload_published("#log")
+        st = json.loads(re.search(r'id="league-state">(.*?)</script>', v5.read_text(), re.S).group(1))
+        d = st["riders"]["u_naveen"]["days"]["d1"]
+        check(d["gpx"]["n"] == {"g": 2, "b": 2, "k": 1, "d": 1}, "gpx counts " + str(d.get("gpx")))
+        check(d.get("s") == 1 and len(d.get("photos", [])) == 1 and d.get("summary") == "Pats was icy but fun", "day entry " + str(d))
+        check("390" in nav.board(), "score should be 290 GPX + 100 stunt")
+        check("NamSnow" in json.dumps(st), "other rider lost during saves")
+
+        # 4. Collision: first publish is rejected as conflict; after reload the edit is re-applied and saved
+        col = Tab(b, "u_priya", fail="conflict"); col.open(v5, "#gear")
+        col.pg.fill("#jName", "PowderPriya"); col.pg.click("#jGo"); col.pg.wait_for_timeout(500)
+        check(col.pg.evaluate("window.__conflict===true"), "conflict not simulated")
+        col.open(v5, "#home")                       # platform reloads to the winning version
+        v6 = col.reload_published()                 # resume() re-applies and publishes again
+        check("PowderPriya" in col.board() and "Naveen" in col.board(), "collision merge failed")
+
+        # 5. View-only friend: no join form, clear status
+        ro = Tab(b, "u_viewer", can_edit=False); ro.open(v6, "#gear")
+        check("View only" in ro.pg.inner_text("#aStatus"), "readonly status")
+        check(ro.pg.is_hidden("#gForm"), "readonly should not see join form")
+
+        # 6. Refused save: error banner, no welcome, rider not added
+        bad = Tab(b, "u_bad", fail="not_writer"); bad.open(v6, "#gear")
+        bad.pg.fill("#jName", "Ghost"); bad.pg.click("#jGo"); bad.pg.wait_for_timeout(600)
+        check("Not saved" in bad.pg.inner_text("#saveInd"), "no error shown")
+        check("Ghost" not in bad.board(), "refused join still shown on board")
+
+        # 7. Help demo still adds up
+        own.pg.goto((ROOT / "index.html").as_uri() + "#help"); own.pg.wait_for_timeout(200)
+        check(own.pg.inner_text("#dmTot").startswith("445"), "demo total")
+
+        errs = own.errs + nav.errs + col.errs + ro.errs + bad.errs
         b.close()
-    if errs:
-        sys.exit("Page errors: " + "; ".join(errs))
+    if errs: sys.exit("Page errors: " + "; ".join(errs))
     print("e2e OK")
 
 if __name__ == "__main__":
