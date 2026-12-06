@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Auramaxxing 26/27</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a crew's night-session app, loud but tidy
+   IDEA: a lift-ticket / trail-map hybrid: bold resort tags, trail-rating colours
+   PICTURE: glowing night ridge with a moving countdown to the next drop
+   COLOUR+TYPE: midnight ground, glacier cyan + hot pink accent, trail greens/blues/diamonds; Big Shoulders Display + Inter
+   LAYOUT: phone-first app shell, bottom tab bar, cards in one column, wider tables on desktop */
+:root{color-scheme:dark;--bg:#060a14;--bg2:#0b1222;--panel:rgba(255,255,255,.045);--panel2:rgba(255,255,255,.08);--line:rgba(255,255,255,.1);--ink:#eef4ff;--muted:#8d9bb8;
+  --ice:#5ee7ff;--pink:#ff4f9a;--gold:#ffd34d;--good:#46e08a;--bad:#ff6b6b;--warn:#ffc25c;--acc:#b49bff;--lg:#46e08a;--lb:#4aa8ff;--lk:#e8eef8;--ld:#ff4f9a;--disp:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:radial-gradient(120% 60% at 50% -10%,#14204a 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.app{max-width:820px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+.disp{font-family:var(--disp);font-weight:900;letter-spacing:.3px;line-height:1;text-transform:uppercase}
+h1.disp{font-size:clamp(36px,8vw,52px);margin:10px 0 6px}
+h2{font-family:var(--disp);font-weight:800;font-size:26px;letter-spacing:.3px;text-transform:uppercase;margin:30px 0 12px;line-height:1.05}
+h3{font-size:16px;margin:0 0 6px}
+.muted{color:var(--muted)}.small{font-size:13.5px}
+a{color:var(--ice)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.logo{font-family:var(--disp);font-weight:900;font-size:clamp(17px,4.9vw,26px);letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}
+.logo i{font-style:normal;color:var(--ice)}.logo b{color:var(--pink)}
+.me-chip{max-width:150px;flex:0 1 auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px;font-weight:700;font-size:14px;color:var(--ink);text-decoration:none;min-height:40px}
+.me-chip span.av{width:32px;height:32px;border-radius:50%;background:#16224a;display:flex;align-items:center;justify-content:center;font-size:18px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--line);color:var(--muted);margin:0 6px 6px 0}
+.pill.good{color:var(--good);border-color:#2a6b4b}.pill.warn{color:var(--warn);border-color:#6d5426}.pill.bad{color:var(--bad);border-color:#6d2f2f}.pill.ice{color:var(--ice);border-color:#1f5a6b}.pill.acc{color:var(--acc);border-color:#4b3f7d}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(6px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ice);color:#04202b;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:800;font-size:15px;cursor:pointer;min-height:46px;text-decoration:none}
+.btn.pink{background:var(--pink);color:#fff}.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.status{font-size:12.5px;color:var(--muted);margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:#1b1540;color:#fff;border:1px solid var(--acc);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:30;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+/* bottom nav */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(6,10,20,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.nav div{max-width:820px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;color:var(--muted);text-decoration:none;font-size:11.5px;font-weight:700;border-radius:12px;min-height:52px;justify-content:center}
+.nav a svg{width:24px;height:24px}
+.nav a.on{color:var(--ice);background:rgba(94,231,255,.08)}
+.view[hidden]{display:none}
+</style>
+<div class="app">
+  <div class="top">
+    <div class="logo"><i>Aura</i>maxxing <b>26/27</b></div>
+    <div class="topr"><a class="helpbtn" href="#help" aria-label="How it works">?</a><a class="me-chip" href="#gear" id="meChip"><span class="av" id="meAv">🏂</span><span id="meName">Join</span></a></div>
+  </div>
+
+<!-- ================= HOME ================= -->
+<style>
+.hero{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);min-height:300px;background:linear-gradient(180deg,#0b1640 0%,#1a1a4d 55%,#2a1f55 100%)}
+.hero svg.sky{position:absolute;inset:0;width:100%;height:100%}
+.hero .in{position:relative;padding:20px 20px 22px;background:linear-gradient(180deg,rgba(6,10,20,0) 0%,rgba(6,10,20,.35) 45%,rgba(6,10,20,.85) 100%);display:flex;flex-direction:column;justify-content:flex-end;min-height:300px}
+.kicker{text-shadow:0 1px 8px #060a14;font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--ice)}
+.count{font-family:var(--disp);font-weight:900;font-size:clamp(58px,15vw,96px);line-height:.9;text-shadow:0 0 30px rgba(94,231,255,.35)}
+.count small{font-size:.38em;color:var(--muted);margin-left:6px}
+.where{font-family:var(--disp);font-weight:800;font-size:28px;text-transform:uppercase;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat b{display:block;font-family:var(--disp);font-weight:900;font-size:40px;line-height:1}
+.stat span{color:var(--muted);font-size:13px;font-weight:600}
+.treat{background:linear-gradient(135deg,rgba(255,211,77,.16),rgba(255,79,154,.10));border:1px solid rgba(255,211,77,.4);border-radius:18px;padding:16px}
+.treat .k{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.1em}
+.share{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+</style>
+<section class="view" id="v-home">
+  <div class="hero">
+    <svg class="sky" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4d9a"/><stop offset="1" stop-color="#121a3d"/></linearGradient>
+        <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25306a"/><stop offset="1" stop-color="#0a1028"/></linearGradient>
+        <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#bfe9ff" stop-opacity=".2"/></linearGradient>
+        <radialGradient id="moon"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#e9f7ff" stop-opacity=".9"/><stop offset="1" stop-color="#5ee7ff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle cx="640" cy="80" r="70" fill="url(#moon)" opacity=".55"/><circle cx="640" cy="80" r="22" fill="#f4fbff"/>
+      <g fill="#fff" opacity=".7"><circle cx="80" cy="50" r="1.5"/><circle cx="160" cy="110" r="1"/><circle cx="260" cy="40" r="1.6"/><circle cx="350" cy="90" r="1"/><circle cx="460" cy="30" r="1.3"/><circle cx="530" cy="130" r="1"/><circle cx="740" cy="170" r="1.2"/><circle cx="40" cy="160" r="1"/><circle cx="420" cy="150" r="1.2"/></g>
+      <path d="M0 260 L120 150 L190 205 L300 95 L390 185 L470 140 L560 210 L680 120 L800 220 L800 400 L0 400Z" fill="url(#m1)"/>
+      <path d="M300 95 L272 121 L290 118 L300 132 L313 117 L330 126Z M680 120 L650 147 L670 143 L682 156 L694 142 L712 150Z M120 150 L98 170 L114 168 L124 180 L134 168 L146 174Z" fill="url(#snow)"/>
+      <path d="M0 320 L110 250 L210 300 L330 215 L450 290 L560 235 L680 300 L800 260 L800 400 L0 400Z" fill="url(#m2)"/>
+      <path d="M330 215 C350 260 300 290 340 330 C380 365 330 390 360 400" stroke="#5ee7ff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8" stroke-dasharray="2 9"/>
+      <path d="M0 400 L0 360 Q200 330 400 352 T800 340 L800 400Z" fill="#060a14" opacity=".9"/>
+    </svg>
+    <div class="in">
+      <div class="kicker" id="hKick">NEXT DROP</div>
+      <div class="count" id="hCount">—</div>
+      <div class="where" id="hWhere">Loading…</div>
+      <div class="chips" id="hChips"></div>
+    </div>
+  </div>
+
+  <a href="#help" class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;text-decoration:none;color:inherit"><span><b>New here?</b> <span class="muted small">See how Auramaxxing, logging, GPX and photos work, with a demo day.</span></span><span class="btn ghost" style="min-height:40px;padding:8px 14px">How it works</span></a>
+  <div id="hTreat" class="treat" style="margin-top:14px" hidden></div>
+
+  <h2>My aura</h2>
+  <div class="grid2" id="hStats"></div>
+  <div id="hJoin" class="card" style="margin-top:12px" hidden>
+    <b>You're giving NPC energy.</b><p class="small muted" style="margin:4px 0 12px">Claim one of the 5 spots and start farming aura.</p>
+    <a class="btn" href="#gear">Join the crew</a>
+  </div>
+
+  <h2>Aura leaders</h2>
+  <div id="hBoard" class="board"></div>
+
+  <h2>Invite & install</h2>
+  <div class="card">
+    <div class="share"><button class="btn pink" type="button" id="copyBtn">Copy invite link</button><span class="small muted" id="copyMsg">Paste it into the group chat.</span></div>
+    <p class="small" style="margin:12px 0 0"><b>Use it like an app:</b> on iPhone, open the link in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. On Android, open it in Chrome, tap the <b>⋮</b> menu, then <b>Add to Home screen</b>. Everyone signs in with a free claude.ai account. That's the login, and only you can edit your own scores.</p>
+  </div>
+  <p class="status" id="aStatus">Connecting to the league…</p>
+</section>
+
+<!-- ================= PLAN ================= -->
+<style>
+.ph p{margin:0 0 6px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-top:14px}
+.stats .stat b{font-size:24px;overflow-wrap:anywhere}.stats .stat span{display:block;line-height:1.4}
+.callout{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ice);border-radius:14px;padding:14px 16px;margin:12px 0}
+.callout.warn{border-left-color:var(--warn)}
+.toggle{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.toggle button{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:10px 14px;border-radius:12px;cursor:pointer;font:inherit;font-weight:700;font-size:14px;min-height:44px}
+.toggle button.on{background:var(--ice);color:#04202b;border-color:var(--ice)}
+.timeline{display:flex;flex-direction:column;gap:10px}
+.visit{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.visit .date{grid-column:2}.visit .body{grid-column:1 / -1}
+@media(min-width:640px){.visit{grid-template-columns:44px 130px minmax(0,1fr)}.visit .date{grid-column:auto}.visit .body{grid-column:auto}}
+.visit.stay{border-color:#4b3f7d;background:linear-gradient(135deg,rgba(180,155,255,.12),rgba(255,255,255,.03))}
+.visit.skip{background:transparent;border-style:dashed;opacity:.7}
+.num{width:36px;height:36px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:900;font-size:20px;color:var(--ice)}
+.stay .num{color:var(--acc)}
+.date b{display:block}.date span{color:var(--muted);font-size:12.5px}
+.name{font-weight:800;font-size:17px}.meta{color:var(--muted);font-size:13px;margin:2px 0 6px}
+.why{font-size:14px}.focus{margin-top:6px;font-size:13px;color:#cfe3ff}.focus em{color:var(--ice);font-style:normal;font-weight:700}
+.alt{margin-top:4px;font-size:12.5px;color:var(--muted)}
+.card.rec{border-color:#2a6b4b}
+.card ul{margin:8px 0 0;padding-left:18px}.card li{margin:4px 0}
+.tw{overflow-x:auto;border-radius:14px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--panel)}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--muted);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+tr:last-child td{border-bottom:none}
+.sources li{margin:4px 0}
+@media(max-width:600px){#v-plan table{font-size:13px;min-width:540px}}
+</style>
+<section class="view" id="v-plan" hidden>
+<style>
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:14px 0 6px}
+.facts div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.facts b{display:block;font-family:var(--disp);font-weight:900;font-size:26px;line-height:1.05;text-transform:uppercase}
+.facts span{font-size:12.5px;color:var(--muted);font-weight:600}
+.sched{display:flex;flex-direction:column;gap:8px}
+.trip{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;align-items:start}
+.trip .n{width:40px;height:40px;border-radius:12px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-family:var(--disp);font-weight:900;font-size:22px;color:var(--ice)}
+.trip.ov{border-color:#4b3f7d;background:linear-gradient(135deg,rgba(180,155,255,.13),rgba(255,255,255,.03))}.trip.ov .n{color:var(--acc)}
+.trip.rest{background:transparent;border-style:dashed;padding:8px 14px}.trip.rest .n{background:transparent;color:var(--muted);font-size:16px}
+.trip .d{font-size:12.5px;color:var(--muted);font-weight:700;letter-spacing:.02em}
+.trip .r{font-family:var(--disp);font-weight:800;font-size:22px;text-transform:uppercase;line-height:1.1}
+.trip .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.trip .tags .pill{margin:0}
+.trip .x{font-size:13px;color:#cfe3ff;margin-top:6px}
+.tcard h3{font-family:var(--disp);font-weight:800;font-size:22px;text-transform:uppercase}
+details.src summary{cursor:pointer;color:var(--muted);font-weight:700;font-size:14px;min-height:44px;display:flex;align-items:center}
+</style>
+<h1 class="disp">The plan</h1>
+<p class="muted" style="margin:0">The crew's locked schedule for the 2026–27 Indy Pass season. If a date or resort changes, it changes here.</p>
+<div class="facts">
+  <div><b>Dec 13 → Mar 13</b><span>season window</span></div>
+  <div><b>10 trips</b><span>12 resort days · 2 overnights</span></div>
+  <div><b>Indy Pass</b><span>2 days per resort · 25% off a 3rd</span></div>
+  <div><b>Big trip</b><span>Loveland, CO · Mar 5–6</span></div>
+</div>
+
+<h2>Schedule</h2>
+<div class="sched">
+  <div class="trip"><div class="n">1</div><div><div class="d">SUN DEC 13 · SEASON OPENER</div><div class="r">Pats Peak, NH</div>
+    <div class="tags"><span class="pill">~1h15 drive</span><span class="pill warn">Reservation required</span><span class="pill good">No blackout</span></div></div></div>
+  <div class="trip"><div class="n">2</div><div><div class="d">SUN DEC 20 · OPTIONAL</div><div class="r">Waterville Valley, NH</div>
+    <div class="tags"><span class="pill">~2h15 drive</span><span class="pill good">No Indy blackouts here</span></div>
+    <div class="x">If we skip this one, Sat Mar 20 at West Mountain, NY becomes trip 10b.</div></div></div>
+  <div class="trip rest"><div class="n">—</div><div><div class="d">DEC 19 – JAN 3 · HOLIDAY BLACKOUT</div><div class="small muted">No trips. Wax and tune the boards.</div></div></div>
+  <div class="trip"><div class="n">3</div><div><div class="d">SAT JAN 9</div><div class="r">Berkshire East, MA</div>
+    <div class="tags"><span class="pill">~1h50 drive</span><span class="pill warn">Reservation required</span><span class="pill good">No blackout</span></div></div></div>
+  <div class="trip rest"><div class="n">—</div><div><div class="d">SAT JAN 16 · MLK WEEKEND</div><div class="small muted">Rest week. Use it as the backup date if a trip gets rained out.</div></div></div>
+  <div class="trip"><div class="n">4</div><div><div class="d">SAT JAN 23</div><div class="r">Ragged Mountain, NH</div>
+    <div class="tags"><span class="pill">~1h45 drive</span><span class="pill">Check reservations</span><span class="pill warn">Blackouts not posted yet</span></div></div></div>
+  <div class="trip ov"><div class="n">5</div><div><div class="d">SAT–SUN JAN 30–31 · OVERNIGHT #1</div><div class="r">Smugglers' Notch, VT</div>
+    <div class="tags"><span class="pill">~3h45 drive</span><span class="pill warn">Reservation required (both days)</span><span class="pill good">No blackout</span><span class="pill acc">Uses both Indy days</span></div>
+    <div class="x">Stay slopeside or in Jeffersonville/Stowe. Book a group lesson for Saturday morning.</div></div></div>
+  <div class="trip"><div class="n">6</div><div><div class="d">SAT FEB 6</div><div class="r">Cannon Mountain, NH</div>
+    <div class="tags"><span class="pill">~2h30 drive</span><span class="pill">Reservation encouraged</span><span class="pill warn">Blackouts not posted yet</span></div>
+    <div class="x">Swap with Waterville if it's very cold and windy.</div></div></div>
+  <div class="trip rest"><div class="n">—</div><div><div class="d">FEB 13–19 · PRESIDENTS' + MA VACATION WEEK</div><div class="small muted">Rest week and backup date. It's the busiest week of the season.</div></div></div>
+  <div class="trip"><div class="n">7</div><div><div class="d">SAT FEB 20</div><div class="r">Catamount, NY</div>
+    <div class="tags"><span class="pill">~2h30 drive</span><span class="pill warn">Reservation required</span><span class="pill good">No blackout</span></div></div></div>
+  <div class="trip"><div class="n">8</div><div><div class="d">SAT FEB 27</div><div class="r">Magic Mountain, VT</div>
+    <div class="tags"><span class="pill">~2h45 drive</span><span class="pill warn">Reservation required</span><span class="pill warn">Blackouts not posted yet</span></div>
+    <div class="x">Best right after a storm. With no fresh snow, swap it with trip 10.</div></div></div>
+  <div class="trip ov"><div class="n">9</div><div><div class="d">FRI–SAT MAR 5–6 · OVERNIGHT #2 · BIG TRIP</div><div class="r">Loveland, Colorado</div>
+    <div class="tags"><span class="pill">Fly BOS → DEN · ~1h15 drive</span><span class="pill acc">Uses both Indy days</span><span class="pill warn">Blackouts not posted yet</span></div>
+    <div class="x">Stay in Georgetown or Idaho Springs and rent an AWD car. Backup if flights fall through: Jay Peak, VT, Sat–Sun Mar 6–7.</div></div></div>
+  <div class="trip"><div class="n">10</div><div><div class="d">SAT MAR 13 · SEASON FINALE</div><div class="r">Black Mountain, NH</div>
+    <div class="tags"><span class="pill">~2h50 drive</span><span class="pill warn">Blackouts not posted yet</span></div>
+    <div class="x">Spring snow, end-of-season party, and Auramaxxing awards.</div></div></div>
+</div>
+
+<h2>Pass rules</h2>
+<div class="grid2">
+  <div class="card tcard"><h3>Blackout windows</h3><p class="small" style="margin:0">These apply only to the <b>Indy Base</b> pass. Indy+ has no blackouts.</p>
+    <ul class="small"><li>Christmas/NYE: <b>Dec 19 – Jan 3</b></li><li>MLK weekend: <b>Jan 16–18</b></li><li>Presidents' weekend: <b>Feb 13–15</b></li></ul>
+    <p class="small muted" style="margin:8px 0 0">No trip falls in these windows. Before each trip, check that resort's Indy page.</p></div>
+  <div class="card tcard"><h3>Reservations</h3><p class="small" style="margin:0">Book on the resort's Indy page as soon as the trip is confirmed. Weekends fill up.</p>
+    <ul class="small"><li>Required: <b>Pats Peak, Berkshire East, Smuggs, Catamount, Magic</b></li><li>Encouraged: <b>Cannon</b></li><li>Not needed: <b>Waterville</b>. Check Ragged, Black and Loveland before going.</li></ul></div>
+</div>
+
+<h2>Weather playbook</h2>
+<p class="small muted" style="margin-top:0">This winter is a strong El Niño: milder and more mixed in New England, snowier in Colorado. Check the forecast every Wednesday.</p>
+<div class="tw"><table>
+  <tr><th>If the forecast says…</th><th>We do this</th></tr>
+  <tr><td>Rain or a thaw before Saturday</td><td>Swap to a snowmaking-heavy resort: Pats Peak, Ragged, Berkshire East or Waterville</td></tr>
+  <tr><td>8"+ fresh snow up north</td><td>Move Magic or Cannon earlier</td></tr>
+  <tr><td>Below 0°F with wind</td><td>Swap Cannon for Waterville or Ragged</td></tr>
+  <tr><td>Ice storm</td><td>Move the trip to the next rest week (Jan 16 or Feb 13–19)</td></tr>
+</table></div>
+
+<h2>Backup resorts</h2>
+<div class="card small">These are on Indy and within a day trip, if a resort has bad conditions or full reservations: <b>Bousquet, MA</b> (no blackouts, no reservation), <b>Mohawk, CT</b>, <b>Tenney, NH</b>, <b>McIntyre, NH</b>, <b>Dartmouth Skiway, NH</b>, <b>West Mountain, NY</b>, <b>Bolton Valley, VT</b>. Indy Allied resorts are paid, at 25% off: <b>Gore, Belleayre, Whiteface</b> (NY).</div>
+
+<details class="src"><summary>Sources for dates, blackouts and outlook</summary>
+<ul class="small sources">
+  <li><a href="https://www.patspeak.com/plan-your-visit/planning-tools/indy-pass/" target="_blank">Pats Peak – 2026–27 Indy blackout dates</a></li>
+  <li><a href="https://waterville.com/indy-pass" target="_blank">Waterville Valley – No Indy blackout dates</a></li>
+  <li><a href="https://berkshireeast.com/winter/indy-pass" target="_blank">Berkshire East – Berkshire East & Catamount have no 2026–27 blackouts</a></li>
+  <li><a href="https://www.saminfo.com/news/sam-headline-news/indy-pass-adds-more-than-30-partners-including-smugglers-notch" target="_blank">SAM – Smuggs: no blackouts, reservations required</a></li>
+  <li><a href="https://www.indyskipass.com/blackout-dates-reservations" target="_blank">Indy Pass – Blackout dates & reservations</a></li>
+  <li><a href="https://bousquetmountain.com/indy-pass/" target="_blank">Bousquet – No blackouts, no reservation</a></li>
+  <li><a href="https://skiloveland.com/indypass" target="_blank">Loveland – Indy Pass 2026/27</a></li>
+  <li><a href="https://www.nbcboston.com/news/local/noaa-winter-outlook-how-much-snow-in-massachusetts-new-england/4031691/" target="_blank">NBC Boston – NOAA winter outlook for New England</a></li>
+  <li><a href="https://www.14ers.com/forum/viewtopic.php?p=812724" target="_blank">OpenSnow Colorado forecast summary</a></li>
+  <li><a href="https://unofficialnetworks.com/2026/11/12/indy-pass-massive-announcement/" target="_blank">Unofficial Networks – Gore, Whiteface, Belleayre join Indy Allied</a></li>
+</ul></details>
+</section>
+
+<!-- ================= LOG ================= -->
+<style>
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity}
+.days button{flex:none;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:8px 12px;text-align:left;font:inherit;font-size:14px;font-weight:800;cursor:pointer;min-height:56px;position:relative}
+.days button small{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.days button.went{border-color:#2a6b4b}.days button.missed{border-color:#6d2f2f}.days button.lock{opacity:.55}
+.days button.on{background:var(--ice);color:#04202b;border-color:var(--ice);opacity:1}.days button.on small{color:#0d4a5c}
+.lh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+.lh .t{font-family:var(--disp);font-weight:900;font-size:30px;text-transform:uppercase;line-height:1}
+.dt{font-family:var(--disp);font-weight:900;font-size:44px;text-align:right;color:var(--good);line-height:.9}.dt small{display:block;font-family:Inter;font-size:11px;color:var(--muted);font-weight:600;margin-top:4px}
+.neg{color:var(--bad)!important}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.seg button{min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
+.seg button.on.went{background:#17573c;border-color:var(--good)}.seg button.on.missed{background:#5a1d26;border-color:var(--bad)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
+.st{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:14px;font-weight:700}
+.st small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.st.from-gpx{border-color:#1f5a6b;background:rgba(94,231,255,.07)}
+.ctr{display:flex;align-items:center;gap:6px;flex:none}
+.ctr button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#121a33;color:var(--ink);font-size:20px;cursor:pointer}
+.ctr button:disabled{opacity:.3;cursor:not-allowed}
+.ctr b{min-width:24px;text-align:center;font-size:17px}
+.lockbox{text-align:center;padding:26px 10px}
+.lockbox .big{font-family:var(--disp);font-weight:900;font-size:48px;line-height:1;color:var(--ice)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.gbadge{display:flex;gap:10px;align-items:center;background:rgba(94,231,255,.08);border:1px solid #1f5a6b;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13.5px}
+.join{display:grid;gap:12px}
+label.f,.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);font-weight:700}
+input[type=text]{background:#0e1630;border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:16px;min-height:48px;font-family:inherit}
+.pick{display:flex;flex-wrap:wrap;gap:6px}
+.pick button{min-width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:#0e1630;font-size:22px;cursor:pointer;color:var(--ink);padding:0 10px;font-family:inherit}
+.pick button.on{border:2px solid var(--ice);background:#123049}
+.pick.drink button{font-size:15px;font-weight:700}
+.tier{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 8px;border-radius:999px;background:linear-gradient(90deg,rgba(94,231,255,.18),rgba(255,79,154,.18));color:#f2e8ff;vertical-align:2px}
+.aurastat{background:radial-gradient(120% 120% at 0% 0%,rgba(180,155,255,.22),rgba(255,255,255,.03))}
+.tiername{font-family:var(--disp);font-weight:900;font-size:22px;text-transform:uppercase;margin-top:8px;background:linear-gradient(90deg,var(--ice),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+.mem{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.mem h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.phgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.ph{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--panel2)}
+.ph img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
+.phx{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:18px;cursor:pointer}
+.phadd{aspect-ratio:1;border:2px dashed #2a4a7a;border-radius:12px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:13px;color:var(--ice);cursor:pointer;padding:6px}
+.phadd.off{opacity:.4;cursor:not-allowed}
+textarea{background:#0e1630;border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit;font-size:16px;resize:vertical;width:100%}
+.quote{font-size:14px;color:#d8e4ff;font-style:italic;padding:2px 0 6px 12px;border-left:3px solid var(--acc);margin:2px 0 6px}
+.strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.strip img{height:72px;width:72px;object-fit:cover;border-radius:10px;flex:none;cursor:zoom-in}
+.reel{columns:3 140px;column-gap:8px}.reel figure{margin:0 0 8px;break-inside:avoid;background:var(--panel);border-radius:12px;overflow:hidden}
+.reel img{width:100%;display:block;cursor:zoom-in}.reel figcaption{font-size:12px;color:var(--muted);padding:6px 8px}
+.lightbox{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:100%;border-radius:12px}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall 1.5s ease-in forwards}
+@keyframes fall{to{top:105%;transform:translateX(30px) rotate(540deg);opacity:.9}}
+</style>
+<section class="view" id="v-log" hidden>
+  <h1 class="disp">Log a day</h1>
+  <p class="muted small" style="margin-top:0">Each resort day's entry unlocks at <b>7:00 AM</b> that morning. Log your runs, add up to 5 favourite photos, and write the day's story. If you upload a Slopes GPX in the GPX tab, it sets your attendance and run counts and overrides anything typed here. Stunts and lift falls are always entered by hand.</p>
+  <div id="logJoin" class="card" hidden><b>Join the crew first.</b><p class="small muted" style="margin:4px 0 12px">You need a username before you can log days.</p><a class="btn" href="#gear">Join</a></div>
+  <div id="logWrap" hidden>
+    <div class="days" id="aDays" role="tablist" aria-label="Resort days"></div>
+    <div class="card" id="aLog"></div>
+  </div>
+</section>
+
+<!-- ================= GPX ================= -->
+<style>
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;border:2px dashed #2a4a7a;border-radius:18px;padding:26px 16px;background:rgba(94,231,255,.04);cursor:pointer;min-height:150px}
+.drop.over{border-color:var(--ice);background:rgba(94,231,255,.1)}
+.drop b{font-family:var(--disp);font-weight:900;font-size:26px;text-transform:uppercase}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:14px 0}
+.mgrid .stat b{font-size:34px}
+.fig{position:relative;height:170px;margin:6px 0 12px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.lvl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.lvl div{background:var(--panel2);border-radius:12px;padding:10px;text-align:center;border-top:3px solid}
+.lvl div{padding:10px 4px}.lvl b{display:block;font-family:var(--disp);font-weight:900;font-size:30px;line-height:1}
+.lvl span{font-size:11.5px;color:var(--muted);font-weight:700}
+.runs{display:flex;flex-direction:column;gap:6px;max-height:280px;overflow:auto;padding-right:4px}
+.runs div{display:grid;grid-template-columns:28px 1fr auto auto;gap:10px;align-items:center;font-size:13.5px;background:var(--panel);border-radius:10px;padding:7px 10px}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:6px 0}
+.check i{font-style:normal;font-weight:900}
+</style>
+<section class="view" id="v-gpx" hidden>
+  <h1 class="disp">Slopes GPX</h1>
+  <p class="muted small" style="margin-top:0">In Slopes, open the day in your <b>Logbook</b>, tap <b>⋯</b>, then <b>Export As</b>, then <b>GPX File</b> (use "Active Time" or "All Day"), and save it to Files. Upload it here. The file is read on your phone, and only the summary is saved.</p>
+  <label class="drop" id="drop" for="gpxIn"><b>Drop or pick a .gpx file</b><span class="small muted">The day and resort are matched automatically from the file's date and GPS location</span>
+    <input type="file" id="gpxIn" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden></label>
+  <div id="gpxOut"></div>
+  <div class="card small" style="margin-top:14px">
+    <b>How runs are rated.</b> GPS doesn't know trail names, so each run is rated by its <b>steepest sustained pitch</b> (over 50+ m of distance): under 18% is <span style="color:var(--lg)">green</span>, 18–30% is <span style="color:var(--lb)">blue</span>, 30–45% is <span style="color:var(--lk)">black ◆</span>, and 45%+ is <span style="color:var(--ld)">double black ◆◆</span>. A run counts if it drops at least 40 m (130 ft). It's an estimate, and it's the same rule for everyone.
+  </div>
+</section>
+
+<!-- ================= LEAGUE ================= -->
+<style>
+.board{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:34px 50px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.row.me{border-color:var(--ice);box-shadow:0 0 0 1px var(--ice) inset}
+.row.first{background:linear-gradient(135deg,rgba(255,211,77,.14),rgba(255,255,255,.03));border-color:rgba(255,211,77,.45)}
+.place{font-family:var(--disp);font-weight:900;font-size:28px;color:var(--muted);text-align:center}
+.row.first .place{color:var(--gold)}
+.ava{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;background:#16224a;border:2px solid var(--line)}
+.who b{font-size:16px}.who .sub{font-size:12.5px;color:var(--muted)}
+.pts{font-family:var(--disp);font-weight:900;font-size:36px;text-align:right;line-height:1}.pts small{display:block;font-family:Inter;font-size:11px;color:var(--muted);font-weight:600}
+.empty{border:1px dashed var(--line);border-radius:16px;padding:12px 14px;color:var(--muted);font-size:14px}
+.rm{background:none;border:1px solid #6d2f2f;color:var(--bad);border-radius:8px;font-size:12px;padding:5px 9px;cursor:pointer;margin-top:6px;font-family:inherit}
+.recap{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.rh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}.rh span{color:var(--gold);font-weight:800;font-size:14px}
+.rl{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.rules td:last-child{text-align:right;font-weight:800;white-space:nowrap}
+.pos{color:var(--good)}
+@media(max-width:600px){.row{grid-template-columns:30px 44px minmax(0,1fr)}.row .pts{grid-column:2 / -1;text-align:left;font-size:30px}.ava{width:42px;height:42px;font-size:22px}}
+</style>
+<section class="view" id="v-league" hidden>
+  <h1 class="disp">The aura board</h1><p class="muted" style="margin:0">Five riders, one season. Show up, send it, and avoid getting humbled on the chairlift.</p>
+  <div id="lTreat" class="treat" hidden></div>
+  <h2>Who's auramaxxing</h2>
+  <div class="board" id="lBoard"></div>
+  <h2>Weekly aura check</h2>
+  <div id="lRecaps"></div>
+  <h2>Season memories</h2>
+  <div id="lReel"></div>
+  <h2>Aura rules</h2>
+  <div class="tw"><table class="rules">
+    <tr><td>Show up at the resort</td><td class="pos">+100 aura</td></tr>
+    <tr><td>Miss a resort day</td><td class="neg">−100 aura</td></tr>
+    <tr><td><span class="dot" style="background:var(--lg)"></span>Green run</td><td class="pos">+20 each</td></tr>
+    <tr><td><span class="dot" style="background:var(--lb)"></span>Blue run</td><td class="pos">+30 each</td></tr>
+    <tr><td><span class="dot" style="background:var(--lk)"></span>Black run ◆</td><td class="pos">+40 each</td></tr>
+    <tr><td><span class="dot" style="background:var(--ld)"></span>Double black ◆◆ and above</td><td class="pos">+50 each</td></tr>
+    <tr><td>Stunt captured on camera</td><td class="pos">+100 each</td></tr>
+    <tr><td>Lift fall</td><td class="neg">−5 each</td></tr>
+    <tr><td>Lift fall captured on camera</td><td class="neg">−10 each</td></tr>
+  </table></div>
+  <p class="small muted">All points are aura. A GPX upload sets attendance and run counts for that day and overrides manual entries. Without a GPX, manual entries count. Each overnight-trip day is its own resort day. The day's top score wins (ties share), and the crew buys each winner their drink on the next resort day.</p>
+</section>
+
+<!-- ================= GEAR / PROFILE ================= -->
+<style>
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px;margin-top:8px}
+.it{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:54px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;font-size:14px;width:100%}
+.it.done{background:rgba(70,224,138,.1);border-color:#2a6b4b}
+.it .box{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--muted);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900}
+.it.done .box{background:var(--good);border-color:var(--good);color:#04202b}
+.cat{margin-top:16px}
+.bar{height:8px;background:var(--panel2);border-radius:8px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ice),var(--pink));width:0;transition:width .3s}
+</style>
+<section class="view" id="v-gear" hidden>
+  <h1 class="disp" id="gTitle">My profile</h1>
+  <div class="card" id="gForm">
+    <form class="join" id="aJoin" autocomplete="off">
+      <label class="f">Username<input type="text" id="jName" maxlength="20" placeholder="e.g. SendItSam" required></label>
+      <div class="f">Avatar<div class="pick" id="jEmoji"></div></div>
+      <div class="f">If I win the day, the crew buys me a…<div class="pick drink" id="jDrink"></div></div>
+      <div><button class="btn" type="submit" id="jGo">Join the crew</button></div>
+    </form>
+  </div>
+  <div id="gPrepWrap" hidden>
+    <h2>Ready-to-ride checklist</h2>
+    <div class="card small"><b id="aPrepCount">0 done</b><div class="bar"><i id="aPrepBar"></i></div></div>
+    <div id="aPrep"></div>
+  </div>
+</section>
+
+<!-- ================= HELP ================= -->
+<style>
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:14px}
+.steps div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;position:relative;overflow:hidden}
+.steps b{display:block;font-family:var(--disp);font-weight:900;font-size:22px;text-transform:uppercase;line-height:1.05;margin-bottom:4px}
+.steps i{position:absolute;right:10px;top:2px;font-style:normal;font-family:var(--disp);font-weight:900;font-size:64px;color:rgba(94,231,255,.12);line-height:1}
+.demo{border:2px solid var(--acc);border-radius:20px;padding:16px;background:linear-gradient(160deg,rgba(180,155,255,.12),rgba(255,255,255,.02))}
+.demo .tag{display:inline-block;background:var(--acc);color:#140b33;font-weight:900;font-size:11.5px;letter-spacing:.08em;padding:3px 10px;border-radius:999px;margin-bottom:10px}
+.fake{aspect-ratio:1;border-radius:12px;background:linear-gradient(160deg,#5ee7ff,#3b4d9a 60%,#ff4f9a);position:relative;overflow:hidden}
+.fake::after{content:"";position:absolute;left:0;right:0;bottom:0;height:55%;background:#f4fbff;clip-path:polygon(0 100%,0 55%,30% 10%,52% 45%,75% 0,100% 50%,100% 100%)}
+.fake.b{background:linear-gradient(160deg,#ffd34d,#ff4f9a 70%)}.fake.c{background:linear-gradient(160deg,#46e08a,#1f3b8a)}
+.flow{display:grid;gap:8px}
+.flow div{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14.5px}
+.flow em{flex:none;font-style:normal;width:30px;height:30px;border-radius:50%;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--ice)}
+.decide{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.decide div{border-radius:14px;padding:12px;font-size:14px}
+.decide .y{background:rgba(94,231,255,.08);border:1px solid #1f5a6b}.decide .n{background:var(--panel);border:1px solid var(--line)}
+.ladder{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.ladder div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
+.ladder b{display:block;font-family:var(--disp);font-weight:900;font-size:19px;text-transform:uppercase}
+.faq details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:8px}
+.faq summary{cursor:pointer;font-weight:800;min-height:46px;display:flex;align-items:center}
+.faq p{margin:0 0 12px;font-size:14.5px;color:#d8e4ff}
+.helpbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center;text-decoration:none;flex:none}
+.topr{display:flex;gap:8px;align-items:center;flex:none}#meName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+<section class="view" id="v-help" hidden>
+  <h1 class="disp">How Auramaxxing works</h1>
+  <p class="muted" style="margin:0">A friends league for the 2026–27 season. Ride, log your day, earn aura. The top aura each resort day wins a free drink, and the top aura at the end of the season wins.</p>
+  <div class="steps">
+    <div><i>1</i><b>Join</b><span class="small muted">Sign in with your claude.ai account, then pick a username, avatar and your winning drink. That's your login: only you can edit your own scores.</span></div>
+    <div><i>2</i><b>Ride & log</b><span class="small muted">Each resort day's log unlocks at 7:00 AM that morning. Tap "I went", count your runs, or upload your Slopes GPX.</span></div>
+    <div><i>3</i><b>Farm aura</b><span class="small muted">Runs, stunts and showing up earn aura. Lift falls and missed trips cost aura. Winning the day gets you a free drink on the next trip.</span></div>
+  </div>
+
+  <h2>Try it: a demo day</h2>
+  <div class="demo">
+    <span class="tag">DEMO · NOTHING HERE SAVES</span>
+    <div class="lh"><div><div class="t">Pats Peak</div><div class="small muted">Sun Dec 13 · unlocked at 7:00 AM</div></div><div class="dt" id="dmTot">0<small>day aura</small></div></div>
+    <div class="seg"><button type="button" data-dst="went" id="dmWent">🏂 I went (+100)</button><button type="button" data-dst="missed" id="dmMiss">😴 Missed (−100)</button></div>
+    <div class="stats-grid" id="dmStats"></div>
+    <div class="mem"><h3>📸 Memories from today <span class="muted small">3/5 photos</span></h3>
+      <div class="phgrid"><div class="ph"><div class="fake"></div></div><div class="ph"><div class="fake b"></div></div><div class="ph"><div class="fake c"></div></div><div class="phadd">+ Add photos</div></div>
+      <label class="f" style="margin-top:12px">Day summary<textarea rows="3" readonly>First chair at 8:30. Priya got humbled by the quad lift (on camera, −10). The blue under the summit was perfect corduroy. Sam landed his first ollie 🎥</textarea></label>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">Tap the + and − buttons to see how a day adds up.</p>
+  </div>
+
+  <h2>GPX or manual?</h2>
+  <div class="card">
+    <p style="margin:0 0 8px;font-size:14.5px">Did you upload a Slopes GPX for that day?</p>
+    <div class="decide">
+      <div class="y"><b>Yes → GPX wins</b><br><span class="small">Attendance (+100) and your green, blue, black and double-black run counts come from the file. The manual run buttons lock.</span></div>
+      <div class="n"><b>No → manual counts</b><br><span class="small">Tap "I went" and count your runs by hand.</span></div>
+    </div>
+    <p class="small muted" style="margin:10px 0 0">Either way, <b>stunts on camera</b> and <b>lift falls</b> are always entered by hand. GPS can't see those.</p>
+  </div>
+  <div class="flow" style="margin-top:10px">
+    <div><em>1</em><span>In <b>Slopes</b>, open the day in your <b>Logbook</b>, tap <b>⋯</b>, then <b>Export As</b>, then <b>GPX File</b>, and save it to Files.</span></div>
+    <div><em>2</em><span>Open the <b>GPX</b> tab and pick the file. It checks the date and that you were actually at that resort.</span></div>
+    <div><em>3</em><span>Check the runs, vertical, top speed and the difficulty of each run, then tap <b>Apply</b>. Your day shows 📡 GPX-verified.</span></div>
+  </div>
+  <p class="small muted">Difficulty comes from each run's steepest sustained pitch: under 18% is green, 18–30% blue, 30–45% black, and 45%+ double black. It's the same rule for everyone.</p>
+
+  <h2>Photos & summary</h2>
+  <div class="flow">
+    <div><em>📸</em><span>In <b>Log</b>, open an unlocked day and tap <b>+ Add photos</b>. Pick up to <b>5 favourites</b> per day. They're resized on your phone before upload. Tap a photo to enlarge it, or × to remove it (tap twice to confirm).</span></div>
+    <div><em>✍️</em><span>Write the day's story in <b>Day summary</b> (600 characters). It saves as you type.</span></div>
+    <div><em>🎞️</em><span>Everything appears in the <b>weekly aura check</b> and the <b>Season memories</b> gallery in the Aura tab, which we'll use for the end-of-season collage.</span></div>
+  </div>
+
+  <h2>Aura rules</h2>
+  <div class="tw"><table class="rules">
+    <tr><td>Show up at the resort</td><td class="pos">+100</td></tr><tr><td>Miss a resort day</td><td class="neg">−100</td></tr>
+    <tr><td><span class="dot" style="background:var(--lg)"></span>Green run</td><td class="pos">+20</td></tr><tr><td><span class="dot" style="background:var(--lb)"></span>Blue run</td><td class="pos">+30</td></tr>
+    <tr><td><span class="dot" style="background:var(--lk)"></span>Black ◆</td><td class="pos">+40</td></tr><tr><td><span class="dot" style="background:var(--ld)"></span>Double black ◆◆ and above</td><td class="pos">+50</td></tr>
+    <tr><td>Stunt captured on camera</td><td class="pos">+100</td></tr><tr><td>Lift fall</td><td class="neg">−5</td></tr><tr><td>Lift fall captured on camera</td><td class="neg">−10</td></tr>
+  </table></div>
+  <div class="card small" style="margin-top:10px">👑 <b>Aura of the Day:</b> the highest score on each resort day wins, and ties share the title. The crew buys the winner's drink (🍺 beer, ☕ coffee or 🫖 chai) on the next resort day.</div>
+
+  <h2>Aura tiers</h2>
+  <div class="ladder"><div><b>NPC</b>0+</div><div><b>Side Character</b>300+</div><div><b>Main Character</b>800+</div><div><b>Aura Farmer</b>1,500+</div><div><b>Certified Auramaxxer</b>2,500+</div><div><b>Mythic Aura</b>4,000+</div></div>
+  <p class="small muted">Tiers are just bragging titles. Rankings go by total aura.</p>
+
+  <h2>FAQ</h2>
+  <div class="faq">
+    <details><summary>Why is a day locked?</summary><p>Each resort day opens at 7:00 AM that morning. Before then you'll see a countdown. Once it's open, it stays open, so you can log in the evening or the next day.</p></details>
+    <details><summary>Who can change my scores?</summary><p>Only you. You're signed in with your claude.ai account, and the page stores each rider's entry under their own account. The commissioner (the page owner) can remove a rider, but can't edit anyone's runs.</p></details>
+    <details><summary>I uploaded the wrong GPX</summary><p>Open that day in Log and tap <b>Remove GPX</b>, then upload the right file. Uploading a new file for the same day also replaces the old one.</p></details>
+    <details><summary>The page says "Offline preview" or "View only"</summary><p>"Offline preview" means you opened a downloaded copy, not the claude.ai link. "View only" means your invite lets you view but not interact. Ask the owner to share it with permission to interact.</p></details>
+    <details><summary>How do I put it on my home screen?</summary><p>On iPhone, open the link in Safari, tap Share, then <b>Add to Home Screen</b>. On Android, open it in Chrome, tap ⋮, then <b>Add to Home screen</b>.</p></details>
+    <details><summary>Is this honest?</summary><p>GPX days are verified by date and location. Everything else runs on the honor system, so stunts need to be on camera. Anyone can call cap in the group chat.</p></details>
+  </div>
+</section>
+
+<div class="toast" id="aToast" role="status" aria-live="polite"></div>
+</div>
+
+<nav class="nav" aria-label="App">
+  <div>
+    <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20 9 9l4 6 3-4 5 9Z"/><circle cx="17" cy="5" r="2"/></svg>Home</a>
+    <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>Plan</a>
+    <a href="#log" data-v="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Log</a>
+    <a href="#gpx" data-v="gpx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18c3-1 4-8 7-8s3 5 6 5 3-9 7-11"/><circle cx="9" cy="10" r="1.5"/></svg>GPX</a>
+    <a href="#league" data-v="league"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Aura</a>
+  </div>
+</nav>
+
+<script>
+{
+const MAX=5;
+const SHARE_URL="https://claude.ai/artifact/PAD7zRAThgF7YamFsMcaYF";
+const EMOJI=["🐺","🦊","🐧","🦅","🐻","🐙","🦖","🐼","🐯","🦈","🐸","👽"];
+const DRINKS=[["beer","🍺 Beer"],["coffee","☕ Coffee"],["chai","🫖 Chai"]];
+/* id, date, label, resort, [lat,lon] list (any match) */
+const DAYS=[
+  ["d1","2026-12-13","Sun Dec 13","Pats Peak",[[43.170,-71.812]]],
+  ["d2","2026-12-20","Sun Dec 20","Waterville Valley",[[43.954,-71.520]]],
+  ["d3","2027-01-09","Sat Jan 9","Berkshire East",[[42.621,-72.876]]],
+  ["d4","2027-01-23","Sat Jan 23","Ragged Mountain",[[43.483,-71.843]]],
+  ["d5","2027-01-30","Sat Jan 30","Smuggs · day 1",[[44.588,-72.790]]],
+  ["d6","2027-01-31","Sun Jan 31","Smuggs · day 2",[[44.588,-72.790]]],
+  ["d7","2027-02-06","Sat Feb 6","Cannon",[[44.157,-71.699]]],
+  ["d8","2027-02-20","Sat Feb 20","Catamount",[[42.170,-73.477]]],
+  ["d9","2027-02-27","Sat Feb 27","Magic Mountain",[[43.201,-72.772]]],
+  ["d10","2027-03-05","Fri Mar 5","Loveland · day 1",[[39.680,-105.898],[44.937,-72.505],[42.501,-76.155]]],
+  ["d11","2027-03-06","Sat Mar 6","Loveland · day 2",[[39.680,-105.898],[44.937,-72.505],[42.501,-76.155]]],
+  ["d12","2027-03-13","Sat Mar 13","Black Mountain",[[44.178,-71.163]]]
+];
+const BIG_ANY=["2027-03-05","2027-03-06","2027-03-07"];
+const LV=[["g","Green",20,"var(--lg)"],["b","Blue",30,"var(--lb)"],["k","Black ◆",40,"var(--lk)"],["d","Double black ◆◆",50,"var(--ld)"]];
+const MAN=[["s","Stunts on camera",100],["f","Lift falls",-5],["c","Lift falls on camera",-10]];
+const PREP=[
+  {name:"Gear to buy or check",items:[["p1","Helmet that fits snugly (replace it after any hard crash)"],["p2","Goggles, plus a low-light lens for flat-light days"],["p3","Waterproof gloves or mittens, plus thin liners"],["p4","Base layers in merino or synthetic. No cotton."],["p5","Mid layer: fleece or a light puffy"],["p6","Waterproof jacket and pants"],["p7","Snowboard socks: one thin pair, not two"],["p8","Neck gaiter or balaclava for windy chairlifts"],["p9","Wrist guards and impact shorts for stunt days"],["p10","Hand and toe warmers"],["p11","Phone or GoPro mount, so stunts are on camera"],["p27","Slopes app installed, with recording tested once"]]},
+  {name:"Board ready",items:[["p12","Wax the board, and get edges tuned for New England ice"],["p13","Tighten binding screws and check the straps"],["p14","Check your stance angles before day 1"]]},
+  {name:"Before every trip",items:[["p15","Indy Pass is in the app, and resort reservations are booked"],["p16","Check the forecast on Wednesday and use the swap rules"],["p17","Carpool plan set"],["p18","Water, snacks, sunscreen and SPF lip balm packed"],["p19","Phone charged, plus a power bank (cold drains batteries and Slopes needs GPS)"]]},
+  {name:"Be mindful",items:[["p20","People below you have the right of way"],["p21","Stop where you're visible, never under a rollover"],["p22","Look uphill before you merge or start"],["p23","Lower the lift safety bar, and get boards up and ready to unload"],["p24","Ride within your level, and never ride trees alone"],["p25","Colorado: drink lots of water and take day 1 easy (altitude)"],["p26","Warm up first: leg swings and squats"]]}
+];
+const PREP_N=PREP.reduce((a,c)=>a+c.items.length,0);
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const emojiOk=e=>EMOJI.includes(e)?e:EMOJI[0];
+const drinkOk=d=>DRINKS.find(x=>x[0]===d)||DRINKS[1];
+const num=v=>Math.max(0,Math.min(99,Math.floor(Number(v)||0)));
+const ymd=t=>t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
+const openAt=date=>{ const [y,m,d]=date.split("-").map(Number); return new Date(y,m-1,d,7,0,0); };
+const isOpen=id=>{ const D=DAYS.find(x=>x[0]===id); return Date.now()>=openAt(D[1]).getTime(); };
+
+/* ===== scoring: GPX overrides manual for attendance + runs ===== */
+function eff(e){ e=e||{}; const g=e.gpx&&e.gpx.ok?e.gpx:null; const o={src:g?"gpx":"manual",st:g?"went":e.st||""};
+  LV.forEach(([k])=>o[k]=g?num(g.n&&g.n[k]):num(e[k])); MAN.forEach(([k])=>o[k]=num(e[k])); return o; }
+function dayScore(e){ const x=eff(e); if(x.st==="missed") return -100; if(x.st!=="went") return 0;
+  let t=100; LV.forEach(([k,,p])=>t+=x[k]*p); MAN.forEach(([k,,p])=>t+=x[k]*p); return t; }
+function seasonScore(r){ const d=r.days||{}; return DAYS.reduce((a,[id])=>a+dayScore(d[id]),0); }
+function dayWinners(id){ let best=null,w=[]; for(const u in riders){ const e=(riders[u].days||{})[id]; if(eff(e).st!=="went") continue; const s=dayScore(e);
+  if(best===null||s>best){best=s;w=[u];} else if(s===best) w.push(u); } return {best,w}; }
+
+let toastT; function toast(m){ const t=$("aToast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),1700); }
+
+const TIERS=[[0,"NPC"],[300,"Side Character"],[800,"Main Character"],[1500,"Aura Farmer"],[2500,"Certified Auramaxxer"],[4000,"Mythic Aura"]];
+function tier(t){ let i=0; TIERS.forEach((x,j)=>{ if(t>=x[0]) i=j; }); const nx=TIERS[i+1]; return {name:TIERS[i][1],next:nx,pct:nx?Math.min(100,Math.max(0,(t-TIERS[i][0])/(nx[0]-TIERS[i][0])*100)):100}; }
+const HYPE_UP=["aura secured","main character move","the mountain noticed","clean. very clean.","aura farming season","certified send"];
+const HYPE_DN=["the chairlift humbled you","aura leak detected","that one's going in the group chat","negative aura moment","it happens to legends too"];
+const pickHype=d=>(d>0?HYPE_UP:HYPE_DN)[Math.floor(Math.random()*(d>0?HYPE_UP:HYPE_DN).length)];
+function confetti(){ if(matchMedia("(prefers-reduced-motion: reduce)").matches) return; const box=document.createElement("div"); box.className="confetti";
+  const cs=["#5ee7ff","#ff4f9a","#ffd34d","#46e08a","#b49bff"]; for(let i=0;i<36;i++){ const p=document.createElement("i"); p.style.left=Math.random()*100+"%"; p.style.background=cs[i%5];
+    p.style.animationDelay=(Math.random()*.3)+"s"; p.style.transform=`rotate(${Math.random()*360}deg)`; box.appendChild(p); }
+  document.body.appendChild(box); setTimeout(()=>box.remove(),1800); }
+let assets=null;
+let riders={},myId=null,isOwner=false,mode="connecting",col=null;
+let form={emoji:EMOJI[0],drink:"coffee"};
+let sel=(DAYS.filter(d=>openAt(d[1]).getTime()<=Date.now()).pop()||DAYS[0])[0];
+let parsed=null, uploading=false, sumT=null;
+const LS="crewLeagueLocal2";
+function normalize(snap){ const out={}; const list=Array.isArray(snap)?snap:(snap&&(snap.docs||snap.documents||snap.items))||[];
+  list.forEach(d=>{ if(!d) return; const id=d.id; const data=typeof d.data==="function"?d.data():(d.data??d); if(id&&data&&typeof data==="object") out[id]=data; }); return out; }
+const me=()=>myId&&riders[myId];
+
+/* ===== HOME ===== */
+function renderHome(){
+  const now=Date.now(); const next=DAYS.find(d=>openAt(d[1]).getTime()+17*3600e3>now);
+  if(next){ const ms=openAt(next[1]).getTime()-now;
+    if(ms>0){ const dd=Math.floor(ms/864e5), hh=Math.floor(ms%864e5/36e5), mm=Math.floor(ms%36e5/6e4);
+      $("hKick").textContent="AURA OPPORTUNITY IN"; $("hCount").innerHTML=dd>0?`${dd}<small>day${dd===1?"":"s"}</small> ${hh}<small>h</small>`:`${hh}<small>h</small> ${mm}<small>m</small>`; }
+    else { $("hKick").textContent="TODAY · LOGGING IS OPEN"; $("hCount").innerHTML=`FARM<small>AURA</small>`; }
+    $("hWhere").textContent=next[3]; $("hChips").innerHTML=`<span class="pill ice">${esc(next[2])}</span><span class="pill">Log opens 7:00 AM</span><a class="pill acc" href="#plan" style="text-decoration:none">See the plan →</a>`;
+  } else { $("hKick").textContent="SEASON"; $("hCount").innerHTML="DONE"; $("hWhere").textContent="See you next winter"; $("hChips").innerHTML=""; }
+  const m=me();
+  $("hJoin").hidden=!!m||!(mode==="live"||mode==="local");
+  if(m){ const rows=sorted(); const place=rows.findIndex(x=>x.id===myId)+1; const went=DAYS.filter(([d])=>eff((m.days||{})[d]).st==="went").length;
+    const wins=DAYS.filter(([d])=>dayWinners(d).w.includes(myId)).length; const prep=Object.values(m.prep||{}).filter(Boolean).length;
+    const T=tier(seasonScore(m)); $("hStats").innerHTML=`<div class="stat aurastat"><b>${seasonScore(m)}</b><span>aura · #${place} of ${rows.length}</span>
+        <div class="tiername">${T.name}</div><div class="bar"><i style="width:${T.pct}%"></i></div><span>${T.next?`${T.next[0]-seasonScore(m)} aura to ${T.next[1]}`:"Max aura. Untouchable."}</span></div>
+      <div class="stat"><b>${went}<small style="font-size:.45em;color:var(--muted)">/12</small></b><span>resort days ridden · ${wins} day win${wins===1?"":"s"}</span></div>
+      <a class="stat" href="#gear" style="text-decoration:none;color:inherit"><b>${prep}<small style="font-size:.45em;color:var(--muted)">/${PREP_N}</small></b><span>ready-to-ride checklist →</span></a>`;
+  } else $("hStats").innerHTML="";
+  $("hBoard").innerHTML=boardHTML(false);
+  treat("hTreat");
+}
+function sorted(){ return Object.keys(riders).map(id=>({id,r:riders[id],t:seasonScore(riders[id]),
+  wins:DAYS.filter(([d])=>dayWinners(d).w.includes(id)).length,went:DAYS.filter(([d])=>eff((riders[id].days||{})[d]).st==="went").length,
+  gpx:DAYS.filter(([d])=>eff((riders[id].days||{})[d]).src==="gpx").length})).sort((a,b)=>b.t-a.t||b.wins-a.wins); }
+function boardHTML(full){ const rows=sorted();
+  let h=rows.map((x,i)=>`<div class="row${x.id===myId?" me":""}${i===0&&x.t>0?" first":""}"><div class="place">${i+1}</div><div class="ava">${emojiOk(x.r.emoji)}</div>
+    <div class="who"><b>${esc(x.r.name||"Rider")}</b> <span class="tier">${tier(x.t).name}</span><div class="sub">${x.went} day${x.went===1?"":"s"} · ${x.wins} win${x.wins===1?"":"s"}${x.gpx?` · ${x.gpx} GPX-verified`:""} · ${drinkOk(x.r.drink)[1]}</div>
+    ${full&&isOwner&&x.id!==myId&&mode==="live"?`<button class="rm" data-rm="${esc(x.id)}">Remove rider</button>`:""}</div>
+    <div class="pts">${x.t}<small>aura</small></div></div>`).join("");
+  for(let i=rows.length;i<MAX;i++) h+=`<div class="empty">Spot ${i+1} of ${MAX} is open</div>`; return h; }
+function treat(el){ const done=DAYS.filter(([id])=>dayWinners(id).w.length); const last=done[done.length-1];
+  if(!last){ $(el).hidden=true; return; } const {w,best}=dayWinners(last[0]); const nx=DAYS.find(d=>d[1]>last[1]);
+  $(el).innerHTML=`<div class="k">👑 AURA OF THE DAY · ${esc(last[2])} · ${esc(last[3])}</div>
+    <div style="font-size:19px;font-weight:800;margin-top:4px">${w.map(u=>`${emojiOk(riders[u].emoji)} ${esc(riders[u].name)} <span class="muted" style="font-weight:600">(${drinkOk(riders[u].drink)[1]})</span>`).join(" & ")}</div>
+    <div class="small" style="margin-top:4px">${best} aura. ${nx?`The crew pays up at <b>${esc(nx[3])}</b> on ${esc(nx[2])}.`:"The crew pays up at the end-of-season party."}</div>`; $(el).hidden=false; }
+
+/* ===== LOG ===== */
+function renderLog(){ if(document.activeElement&&document.activeElement.id==="sumIn") return;
+  const m=me(); $("logJoin").hidden=!!m||!(mode==="live"||mode==="local"); $("logWrap").hidden=!m; if(!m) return;
+  const days=m.days||{};
+  $("aDays").innerHTML=DAYS.map(([id,date,label,place])=>{ const x=eff(days[id]); const tag=x.src==="gpx"?" 📡":x.st==="went"?" ✓":x.st==="missed"?" ✗":isOpen(id)?"":" 🔒";
+    return `<button type="button" role="tab" data-day="${id}" class="${id===sel?"on":""} ${x.st} ${isOpen(id)?"":"lock"}" aria-selected="${id===sel}"><small>${esc(label)}</small>${esc(place)}${tag}</button>`; }).join("");
+  const D=DAYS.find(d=>d[0]===sel); const e=days[sel]||{}; const x=eff(e); const sc=dayScore(e);
+  let h=`<div class="lh"><div><div class="t">${esc(D[3])}</div><div class="small muted">${esc(D[2])}</div></div><div class="dt ${sc<0?"neg":""}">${sc}<small>day aura</small></div></div>`;
+  if(!isOpen(sel)){ const ms=openAt(D[1]).getTime()-Date.now(); const dd=Math.ceil(ms/864e5);
+    h+=`<div class="lockbox"><div class="big">🔒 Locked</div><p class="muted">This entry opens at <b>7:00 AM on ${esc(D[2])}</b>${dd>1?`, ${dd} days from now`:""}.</p></div>`; }
+  else {
+    if(x.src==="gpx") h+=`<div class="gbadge">📡 <div><b>GPX-verified:</b> ${e.gpx.runs} runs · ${e.gpx.vft.toLocaleString()} ft vertical · top ${e.gpx.top} mph. Attendance and run counts come from this file. <button type="button" class="rm" data-cleargpx="1" style="margin:4px 0 0">Remove GPX</button></div></div>`;
+    else h+=`<div class="seg"><button type="button" data-st="went" class="${x.st==="went"?"on went":""}">🏂 I went (+100)</button><button type="button" data-st="missed" class="${x.st==="missed"?"on missed":""}">😴 Missed (−100)</button></div>`;
+    if(x.st==="went"){
+      h+=`<div class="stats-grid">${LV.map(([k,l,p,c])=>`<div class="st${x.src==="gpx"?" from-gpx":""}"><span><span class="dot" style="background:${c}"></span>${l} runs<small>+${p} each${x.src==="gpx"?" · from GPX":""}</small></span>
+        <span class="ctr"><button type="button" data-dec="${k}" ${x.src==="gpx"?"disabled":""} aria-label="Minus">−</button><b>${x[k]}</b><button type="button" data-inc="${k}" ${x.src==="gpx"?"disabled":""} aria-label="Plus">+</button></span></div>`).join("")}
+        ${MAN.map(([k,l,p])=>`<div class="st"><span>${l}<small>${p>0?"+":""}${p} each</small></span><span class="ctr"><button type="button" data-dec="${k}" aria-label="Minus">−</button><b>${x[k]}</b><button type="button" data-inc="${k}" aria-label="Plus">+</button></span></div>`).join("")}</div>`;
+      if(x.src!=="gpx") h+=`<p class="small muted" style="margin:12px 0 0">Recorded with Slopes? <a href="#gpx">Upload the GPX</a> to verify this day automatically.</p>`;
+    } else h+=`<p class="small muted" style="margin:0">${x.st==="missed"?"Marked as missed.":"Tap “I went” to log runs, or upload your Slopes GPX in the GPX tab."}</p>`;
+    const ph=Array.isArray(e.photos)?e.photos:[];
+    h+=`<div class="mem"><h3>📸 Memories from today <span class="muted small">${ph.length}/5 photos</span></h3>
+      <div class="phgrid">${ph.map((p,i)=>`<div class="ph"><img src="/_blob/${encodeURIComponent(p.id)}" alt="Photo ${i+1}" loading="lazy" data-zoom="/_blob/${encodeURIComponent(p.id)}"><button type="button" class="phx" data-delph="${i}" aria-label="Remove photo">×</button></div>`).join("")}
+      ${ph.length<5?`<label class="phadd ${assets||mode==="local"?"":"off"}">${uploading?"Uploading…":"+ Add photos"}<input type="file" id="phIn" accept="image/*" multiple hidden ${assets?"":"disabled"}></label>`:""}</div>
+      ${!assets&&mode!=="connecting"?`<p class="small muted" style="margin:6px 0 0">Photo uploads need access to interact with this page on claude.ai.</p>`:""}
+      <label class="f" style="margin-top:12px">Day summary: the story, the wipeouts, the vibe
+        <textarea id="sumIn" maxlength="600" rows="4" placeholder="First chair at 8:30, Sam ate it off the lift, the blue under the quad was perfect corduroy…">${esc(e.summary||"")}</textarea></label>
+      <div class="small muted" id="sumMsg">Saves automatically. These become the season collage.</div></div>`;
+    if(e.st&&x.src!=="gpx") h+=`<button type="button" class="rm" data-st="" style="margin-top:12px;border-color:var(--line);color:var(--muted)">Clear this day</button>`;
+  }
+  $("aLog").innerHTML=h;
+}
+
+/* ===== LEAGUE ===== */
+function renderLeague(){ $("lBoard").innerHTML=boardHTML(true); treat("lTreat");
+  const list=DAYS.filter(([id])=>Object.values(riders).some(r=>eff((r.days||{})[id]).st));
+  $("lRecaps").innerHTML=!list.length?`<div class="empty">No resort days logged yet. Recaps appear here after Dec 13.</div>`:
+    list.slice().reverse().map(([id,,label,place])=>{ const {w}=dayWinners(id);
+      const rows=Object.keys(riders).map(u=>({u,e:(riders[u].days||{})[id]})).filter(o=>eff(o.e).st).sort((a,b)=>dayScore(b.e)-dayScore(a.e));
+      return `<div class="recap"><div class="rh"><b>${esc(label)} · ${esc(place)}</b>${w.length?`<span>🏅 ${w.map(u=>esc(riders[u].name)).join(" & ")}</span>`:""}</div>
+        ${rows.map(o=>{ const x=eff(o.e); const det=x.st==="missed"?"missed it":[...LV.filter(([k])=>x[k]).map(([k,l])=>`${x[k]} ${l.toLowerCase()}`),...MAN.filter(([k])=>x[k]).map(([k,l])=>`${x[k]} ${l.toLowerCase()}`)].join(", ")||"showed up";
+          const ph=(o.e&&Array.isArray(o.e.photos))?o.e.photos:[];
+          return `<div class="rl"><span>${emojiOk(riders[o.u].emoji)} ${esc(riders[o.u].name)}${x.src==="gpx"?" 📡":""} <span class="muted small">· ${esc(det)}</span></span><b class="${dayScore(o.e)<0?"neg":""}">${dayScore(o.e)}</b></div>
+            ${o.e&&o.e.summary?`<div class="quote">“${esc(o.e.summary)}”</div>`:""}
+            ${ph.length?`<div class="strip">${ph.map(p=>`<img src="/_blob/${encodeURIComponent(p.id)}" alt="" loading="lazy" data-zoom="/_blob/${encodeURIComponent(p.id)}">`).join("")}</div>`:""}`; }).join("")}</div>`; }).join("");
+  const reel=[]; DAYS.forEach(([id,,label,place])=>Object.keys(riders).forEach(u=>{ const e=(riders[u].days||{})[id]; (e&&Array.isArray(e.photos)?e.photos:[]).forEach(p=>reel.push({p,u,label,place})); }));
+  $("lReel").innerHTML=reel.length?`<div class="reel">${reel.map(r=>`<figure><img src="/_blob/${encodeURIComponent(r.p.id)}" alt="" loading="lazy" data-zoom="/_blob/${encodeURIComponent(r.p.id)}"><figcaption>${emojiOk(riders[r.u].emoji)} ${esc(riders[r.u].name)} · ${esc(r.place)}</figcaption></figure>`).join("")}</div>
+    <p class="small muted">${reel.length} photo${reel.length===1?"":"s"} and ${DAYS.reduce((a,[id])=>a+Object.values(riders).filter(r=>(r.days||{})[id]&&r.days[id].summary).length,0)} day summaries saved for the season collage.</p>`
+    :`<div class="empty">No photos yet. Each rider can add up to 5 favourites per resort day in the Log tab.</div>`;
+}
+
+/* ===== GEAR / PROFILE ===== */
+function renderGear(){ const m=me(); const full=Object.keys(riders).length>=MAX;
+  $("gTitle").textContent=m?"My profile":"Join the crew";
+  $("gForm").hidden=!m&&(full||!(mode==="live"||mode==="local"));
+  $("jGo").textContent=m?"Save profile":"Join the crew";
+  if(m&&document.activeElement!==$("jName")&&!$("jName").dataset.dirty) $("jName").value=m.name||"";
+  $("jEmoji").innerHTML=EMOJI.map(e=>`<button type="button" data-e="${e}" class="${e===form.emoji?"on":""}" aria-label="Avatar ${e}">${e}</button>`).join("");
+  $("jDrink").innerHTML=DRINKS.map(([k,l])=>`<button type="button" data-dr="${k}" class="${k===form.drink?"on":""}">${l}</button>`).join("");
+  $("gPrepWrap").hidden=!m; if(!m) return;
+  const prep=m.prep||{}; const n=Object.keys(prep).filter(k=>prep[k]).length;
+  $("aPrepCount").textContent=`${n} of ${PREP_N} ready`; $("aPrepBar").style.width=(n/PREP_N*100)+"%";
+  $("aPrep").innerHTML=PREP.map(c=>`<div class="cat"><h3>${esc(c.name)}</h3><div class="items">${c.items.map(([id,l])=>`<button type="button" class="it${prep[id]?" done":""}" data-prep="${id}" aria-pressed="${!!prep[id]}"><span class="box">${prep[id]?"✓":""}</span><span>${esc(l)}</span></button>`).join("")}</div></div>`).join("");
+}
+function renderChip(){ const m=me(); $("meAv").textContent=m?emojiOk(m.emoji):"🏂"; $("meName").textContent=m?m.name:"Join"; }
+function setStatus(){ const n=Object.keys(riders).length;
+  $("aStatus").textContent=mode==="live"?`Live · ${n}/${MAX} riders · syncs for the whole crew`:mode==="readonly"?`View only. Ask the owner for access to interact so you can join · ${n}/${MAX} riders`:mode==="local"?"Offline preview: saved on this device only. Open the shared claude.ai link and sign in to compete.":"Connecting to the league…"; }
+function renderAll(){ setStatus(); renderChip(); renderHome(); renderLog(); renderLeague(); renderGear(); if(parsed) renderGpx(); }
+
+/* ===== save ===== */
+let saveT=null,saving=false,pending=false;
+function queueSave(){ pending=true; clearTimeout(saveT); saveT=setTimeout(flush,500); }
+async function flush(){ if(saving||!pending) return; pending=false; saving=true; const m=me(); if(!m){saving=false;return;} m.updated=Date.now();
+  try{ if(mode==="live") await col.doc(myId).set(m); else { try{localStorage.setItem(LS,JSON.stringify(m));}catch(e){} } }catch(e){ toast("Couldn't save. Check your access."); }
+  saving=false; if(pending) flush(); }
+function change(fn){ const m=me(); if(!m) return; m.days=m.days||{}; const b=seasonScore(m); fn(m); const d=seasonScore(m)-b; if(d) toast(`${d>0?"+":""}${d} aura · ${pickHype(d)}`); renderAll(); queueSave(); }
+
+/* ===== GPX parsing ===== */
+const R=6371000, rad=x=>x*Math.PI/180;
+function hav(a,b){ const dLa=rad(b[0]-a[0]),dLo=rad(b[1]-a[1]); const h=Math.sin(dLa/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function parseGpx(text){
+  const doc=new DOMParser().parseFromString(text,"application/xml"); if(doc.querySelector("parsererror")) throw new Error("That file isn't valid GPX.");
+  const pts=[...doc.getElementsByTagName("trkpt")].map(p=>({la:+p.getAttribute("lat"),lo:+p.getAttribute("lon"),e:parseFloat(p.getElementsByTagName("ele")[0]?.textContent),t:Date.parse(p.getElementsByTagName("time")[0]?.textContent||"")}))
+    .filter(p=>isFinite(p.la)&&isFinite(p.lo)&&isFinite(p.e)&&isFinite(p.t)).sort((a,b)=>a.t-b.t);
+  if(pts.length<20) throw new Error("This GPX has no usable track (it needs time and elevation on each point).");
+  const W=3; const es=pts.map((_,i)=>{ let s=0,n=0; for(let j=Math.max(0,i-W);j<=Math.min(pts.length-1,i+W);j++){s+=pts[j].e;n++;} return s/n; });
+  const H=25; const segs=[]; let state=null, hiI=0, loI=0;
+  for(let i=1;i<pts.length;i++){
+    if(es[i]>es[hiI]) hiI=i; if(es[i]<es[loI]) loI=i;
+    if(state!=="down"&&es[hiI]-es[i]>H){ state="down"; loI=i; segs.push({a:hiI}); }
+    else if(state==="down"&&es[i]-es[loI]>H){ segs[segs.length-1].b=loI; state="up"; hiI=i; }
+  }
+  if(state==="down") segs[segs.length-1].b=loI;
+  const runs=[];
+  for(const s of segs){ if(s.b==null||s.b<=s.a) continue; const drop=es[s.a]-es[s.b]; if(drop<40) continue;
+    let dist=0, steep=0, top=0; const cum=[0];
+    for(let i=s.a+1;i<=s.b;i++){ const d=hav([pts[i-1].la,pts[i-1].lo],[pts[i].la,pts[i].lo]); dist+=d; cum.push(dist);
+      const dt=(pts[i].t-pts[i-1].t)/1000; if(dt>=1){ const v=d/dt*2.23694; if(v<85&&v>top) top=v; } }
+    let j=0; for(let i=0;i<cum.length;i++){ while(j<cum.length&&cum[j]-cum[i]<50) j++; if(j>=cum.length) break;
+      const g=(es[s.a+i]-es[s.a+j])/(cum[j]-cum[i]); if(g>steep) steep=g; }
+    steep=Math.min(steep,1.2); const lvl=steep<.18?"g":steep<.30?"b":steep<.45?"k":"d";
+    runs.push({drop,dist,steep,lvl,top,min:(pts[s.b].t-pts[s.a].t)/6e4,a:s.a,b:s.b}); }
+  const n={g:0,b:0,k:0,d:0}; runs.forEach(r=>n[r.lvl]++);
+  const vert=runs.reduce((a,r)=>a+r.drop,0), dist=runs.reduce((a,r)=>a+r.dist,0), top=Math.max(0,...runs.map(r=>r.top));
+  const date=ymd(new Date(pts[0].t)); const mid=pts[Math.floor(pts.length/2)];
+  let day=BIG_ANY.includes(date)?null:DAYS.find(d=>d[1]===date)||null;
+  if(date==="2027-03-05") day=DAYS[9];
+  if(date==="2027-03-07") day=DAYS[10];
+  if(date==="2027-03-06"){ const g=((me()||{}).days||{}).d10; day=(g&&g.gpx&&g.gpx.date==="2027-03-05")?DAYS[10]:DAYS[9]; }
+  let near=null, km=null; if(day){ km=Math.min(...day[4].map(c=>hav(c,[mid.la,mid.lo])))/1000; near=km<=12; }
+  return {pts,es,runs,n,vert,dist,top,date,day,km,near,start:pts[0].t,end:pts[pts.length-1].t};
+}
+function renderGpx(){
+  const P=parsed; if(!P){ $("gpxOut").innerHTML=""; return; }
+  const ft=Math.round(P.vert*3.28084), mi=(P.dist/1609.34).toFixed(1), hrs=((P.end-P.start)/36e5).toFixed(1);
+  const m=me(); const D=P.day; const open=D&&isOpen(D[0]);
+  const okDate=!!D, okLoc=!!P.near, can=m&&okDate&&okLoc&&open;
+  const pts=LV.reduce((a,[k,,p])=>a+P.n[k]*p,0);
+  $("gpxOut").innerHTML=`<div class="card" style="margin-top:14px">
+    <div class="lh"><div><div class="t">${D?esc(D[3]):"Unknown day"}</div><div class="small muted">${esc(new Date(P.start).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"}))} · ${hrs} h recorded</div></div><div class="dt">+${100+pts}<small>aura from this file</small></div></div>
+    <div class="check"><i style="color:${okDate?"var(--good)":"var(--bad)"}">${okDate?"✓":"✗"}</i><span>${okDate?`Date matches a league day (${esc(D[2])})`:"This date isn't a league resort day, so it can't be scored"}</span></div>
+    ${okDate?`<div class="check"><i style="color:${okLoc?"var(--good)":"var(--bad)"}">${okLoc?"✓":"✗"}</i><span>${okLoc?`Recorded at the resort (${P.km.toFixed(1)} km from base)`:`Recorded ${P.km.toFixed(0)} km away from ${esc(D[3])}`}</span></div>`:""}
+    ${okDate&&!open?`<div class="check"><i style="color:var(--warn)">🔒</i><span>Entry opens at 7:00 AM on ${esc(D[2])}</span></div>`:""}
+    <div class="mgrid"><div class="stat"><b>${P.runs.length}</b><span>runs</span></div><div class="stat"><b>${ft.toLocaleString()}</b><span>ft vertical</span></div><div class="stat"><b>${mi}</b><span>miles on runs</span></div><div class="stat"><b>${Math.round(P.top)}</b><span>mph top speed</span></div></div>
+    <div class="lvl">${LV.map(([k,l,,c],i)=>`<div style="border-color:${c}"><b>${P.n[k]}</b><span>${["Green","Blue","Black ◆","Dbl ◆◆"][i]}</span></div>`).join("")}</div>
+    <div class="fig"><svg id="gpxFig" role="img" aria-label="Elevation through the day with runs highlighted"></svg></div>
+    <div class="runs">${P.runs.map((r,i)=>{ const c=LV.find(x=>x[0]===r.lvl); return `<div><b style="color:${c[3]}">${i+1}</b><span>${c[1]}</span><span class="muted">${Math.round(r.drop*3.28084)} ft · ${Math.round(r.steep*100)}% max</span><span class="muted">${Math.round(r.top)} mph</span></div>`; }).join("")||'<span class="muted small">No runs of at least 40 m found.</span>'}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+      <button class="btn" type="button" id="gpxApply" ${can?"":"disabled"}>${m?`Apply to ${D?esc(D[2]):"day"}`:"Join the crew to apply"}</button>
+      <button class="btn ghost" type="button" id="gpxClear">Clear</button></div>
+    ${m&&D&&(m.days||{})[D[0]]&&(m.days[D[0]].gpx)?`<p class="small muted" style="margin:8px 0 0">Applying replaces the GPX already saved for this day.</p>`:""}
+  </div>`;
+  drawFig();
+}
+function drawFig(){ const s=$("gpxFig"); if(!s||!parsed) return; const W=s.clientWidth||600, H=s.clientHeight||170, P=parsed;
+  const step=Math.max(1,Math.floor(P.pts.length/600)); const mn=Math.min(...P.es), mx=Math.max(...P.es); const t0=P.start, t1=P.end;
+  const X=t=>(t-t0)/(t1-t0||1)*(W-8)+4, Y=e=>H-22-(e-mn)/(mx-mn||1)*(H-34);
+  let d=""; for(let i=0;i<P.pts.length;i+=step) d+=(d?"L":"M")+X(P.pts[i].t).toFixed(1)+" "+Y(P.es[i]).toFixed(1);
+  let runs=P.runs.map(r=>{ const c=LV.find(x=>x[0]===r.lvl)[3]; let p=""; for(let i=r.a;i<=r.b;i+=Math.max(1,Math.floor(step/2))) p+=(p?"L":"M")+X(P.pts[i].t).toFixed(1)+" "+Y(P.es[i]).toFixed(1); return `<path d="${p}" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>`; }).join("");
+  const fmt=t=>new Date(t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+  s.innerHTML=`<path d="${d}" stroke="rgba(255,255,255,.25)" stroke-width="1.5" fill="none"/>${runs}
+    <text x="4" y="${H-4}" fill="#8d9bb8" font-size="11">${fmt(t0)}</text><text x="${W-4}" y="${H-4}" fill="#8d9bb8" font-size="11" text-anchor="end">${fmt(t1)}</text>
+    <text x="4" y="12" fill="#8d9bb8" font-size="11">${Math.round(mx*3.28084).toLocaleString()} ft</text>`; }
+const figRO=new ResizeObserver(()=>drawFig());
+function handleFile(f){ if(!f) return; if(f.size>60e6){ toast("File too large"); return; }
+  const rd=new FileReader(); rd.onload=()=>{ try{ parsed=parseGpx(String(rd.result)); renderGpx(); const s=$("gpxFig"); if(s) figRO.observe(s); }catch(err){ parsed=null; $("gpxOut").innerHTML=`<div class="card" style="margin-top:14px;border-color:#6d2f2f"><b>Couldn't read that file.</b><p class="small muted" style="margin:4px 0 0">${esc(err.message)}</p></div>`; } };
+  rd.readAsText(f); }
+
+/* ===== photos ===== */
+async function shrink(file){ try{ const bmp=await createImageBitmap(file); const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+    const c=document.createElement("canvas"); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k); c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",.85)); }catch(e){ return file; } }
+async function addPhotos(files){ const m=me(); if(!m||!assets||uploading) return; const id=sel; m.days=m.days||{}; const d=m.days[id]||{}; d.photos=Array.isArray(d.photos)?d.photos:[];
+  const room=5-d.photos.length; const list=[...files].filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)).slice(0,room); if(!list.length) return;
+  uploading=true; renderLog(); let ok=0;
+  for(const f of list){ try{ const blob=await shrink(f); if(blob.size>20e6) throw 0; const r=await assets.upload(blob); d.photos.push({id:String(r.id)}); ok++; }catch(e){ toast("A photo couldn't upload"); } }
+  m.days[id]=d; uploading=false; if(ok){ toast(`📸 ${ok} memor${ok===1?"y":"ies"} saved`); } renderAll(); queueSave(); }
+function zoom(src){ const o=document.createElement("div"); o.className="lightbox"; o.innerHTML=`<img src="${src}" alt="Photo">`; o.addEventListener("click",()=>o.remove()); document.body.appendChild(o); }
+document.addEventListener("click",e=>{ const im=e.target.closest("img[data-zoom]"); if(im) zoom(im.dataset.zoom); });
+
+/* ===== events ===== */
+$("aDays").addEventListener("click",e=>{ const b=e.target.closest("[data-day]"); if(b){ sel=b.dataset.day; renderLog(); }});
+$("aLog").addEventListener("change",e=>{ if(e.target.id==="phIn"){ addPhotos(e.target.files); e.target.value=""; } });
+$("aLog").addEventListener("input",e=>{ if(e.target.id!=="sumIn") return; const m=me(); if(!m) return; m.days=m.days||{}; const d=m.days[sel]||{}; d.summary=e.target.value.slice(0,600); m.days[sel]=d;
+  $("sumMsg").textContent="Saving…"; clearTimeout(sumT); sumT=setTimeout(()=>{ queueSave(); $("sumMsg").textContent="Saved ✓"; renderHome(); renderLeague(); },700); });
+$("aLog").addEventListener("click",async e=>{ const b=e.target.closest("button"); if(!b||!isOpen(sel)) return;
+  if(b.dataset.delph!==undefined){ const m=me(); const d=m.days[sel]; const i=+b.dataset.delph; const p=d&&d.photos&&d.photos[i]; if(!p) return;
+    if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="?"; b.style.background="var(--bad)"; return; }
+    d.photos.splice(i,1); try{ if(assets) await assets.delete(p.id); }catch(err){} renderAll(); queueSave(); return; }
+  if(b.dataset.cleargpx) change(m=>{ const d=m.days[sel]; if(d){ delete d.gpx; d.st="went"; } });
+  else if(b.dataset.st!==undefined) change(m=>{ const cur=m.days[sel]||{}; if(!b.dataset.st) delete m.days[sel]; else m.days[sel]={...cur,st:b.dataset.st}; });
+  else if(b.dataset.inc||b.dataset.dec) change(m=>{ const k=b.dataset.inc||b.dataset.dec; const d=m.days[sel]||{st:"went"}; d[k]=num(num(d[k])+(b.dataset.inc?1:-1)); m.days[sel]=d; });
+});
+$("gpxIn").addEventListener("change",e=>{ handleFile(e.target.files[0]); e.target.value=""; });
+const drop=$("drop"); ["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop",e=>handleFile(e.dataTransfer.files[0]));
+$("gpxOut").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
+  if(b.id==="gpxClear"){ parsed=null; renderGpx(); return; }
+  if(b.id==="gpxApply"&&parsed&&parsed.day&&parsed.near&&isOpen(parsed.day[0])){ const P=parsed, id=P.day[0];
+    change(m=>{ const d=m.days[id]||{}; d.gpx={ok:true,n:P.n,runs:P.runs.length,vft:Math.round(P.vert*3.28084),mi:+(P.dist/1609.34).toFixed(1),top:Math.round(P.top),date:P.date,at:Date.now()}; d.st="went"; m.days[id]=d; });
+    sel=id; toast("📡 GPX applied · aura verified"); confetti(); location.hash="#log"; } });
+$("aPrep").addEventListener("click",e=>{ const b=e.target.closest("[data-prep]"); if(!b) return; const m=me(); m.prep=m.prep||{};
+  if(m.prep[b.dataset.prep]) delete m.prep[b.dataset.prep]; else m.prep[b.dataset.prep]=true; renderAll(); queueSave(); });
+$("jEmoji").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b){ form.emoji=b.dataset.e; renderGear(); }});
+$("jDrink").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b){ form.drink=b.dataset.dr; renderGear(); }});
+$("jName").addEventListener("input",()=>$("jName").dataset.dirty="1");
+$("aJoin").addEventListener("submit",e=>{ e.preventDefault(); const name=$("jName").value.trim().slice(0,20); if(!name){ $("jName").focus(); return; }
+  if(Object.entries(riders).some(([id,r])=>id!==myId&&(r.name||"").toLowerCase()===name.toLowerCase())){ toast("That username is taken"); return; }
+  const had=!!me(); if(!had&&Object.keys(riders).length>=MAX){ toast("The crew is full"); return; }
+  riders[myId]={...(me()||{days:{},prep:{},joined:Date.now()}),name,emoji:form.emoji,drink:form.drink}; delete $("jName").dataset.dirty;
+  toast(had?"Profile saved":`Welcome, ${name}. Time to auramaxx.`); if(!had) confetti(); renderAll(); pending=true; flush(); if(!had) location.hash="#home"; });
+$("lBoard").addEventListener("click",async e=>{ const b=e.target.closest("[data-rm]"); if(!b||!isOwner||mode!=="live") return;
+  if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Tap again to remove"; return; }
+  try{ await col.doc(b.dataset.rm).delete(); toast("Rider removed"); }catch(err){ toast("Couldn't remove rider"); } });
+$("copyBtn").addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(SHARE_URL); $("copyBtn").textContent="✓ Link copied"; setTimeout(()=>$("copyBtn").textContent="Copy invite link",2000); }
+  catch(e){ $("copyMsg").innerHTML=`Copy this link: <b style="user-select:all">${SHARE_URL}</b>`; } });
+
+/* ===== help demo (no saving) ===== */
+const dm={st:"went",g:3,b:5,k:1,d:0,s:1,f:1,c:0};
+function renderDemo(){ let t=dm.st==="went"?100:dm.st==="missed"?-100:0; if(dm.st==="went"){ LV.forEach(([k,,p])=>t+=dm[k]*p); MAN.forEach(([k,,p])=>t+=dm[k]*p); }
+  $("dmTot").innerHTML=`${t}<small>day aura</small>`; $("dmTot").classList.toggle("neg",t<0);
+  $("dmWent").className=dm.st==="went"?"on went":""; $("dmMiss").className=dm.st==="missed"?"on missed":"";
+  $("dmStats").innerHTML=dm.st!=="went"?`<p class="small muted" style="margin:0">Missed days cost 100 aura. Tap "I went" to log runs.</p>`:[...LV.map(([k,l,p,c])=>[k,`<span class="dot" style="background:${c}"></span>${l} runs`,p]),...MAN].map(([k,l,p])=>`<div class="st"><span>${l}<small>${p>0?"+":""}${p} each</small></span><span class="ctr"><button type="button" data-dd="${k}" aria-label="Minus">−</button><b>${dm[k]}</b><button type="button" data-di="${k}" aria-label="Plus">+</button></span></div>`).join(""); }
+$("v-help").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.dst){ dm.st=b.dataset.dst; } else if(b.dataset.di){ dm[b.dataset.di]=Math.min(99,dm[b.dataset.di]+1); const it=[...LV,...MAN].find(x=>x[0]===b.dataset.di); toast(`${it[2]>0?"+":""}${it[2]} aura · ${pickHype(it[2])} (demo)`); }
+  else if(b.dataset.dd){ dm[b.dataset.dd]=Math.max(0,dm[b.dataset.dd]-1); } else return; renderDemo(); });
+renderDemo();
+
+/* ===== routing ===== */
+const VIEWS=["home","plan","log","gpx","league","gear","help"];
+function route(){ let v=(location.hash||"#home").slice(1); if(v==="aura") v="league"; if(!VIEWS.includes(v)) v="home";
+  VIEWS.forEach(n=>$("v-"+n).hidden=n!==v); document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));
+  if(v==="gear"){ const m=me(); if(m){ form.emoji=emojiOk(m.emoji); form.drink=drinkOk(m.drink)[0]; } renderGear(); }
+  if(v==="gpx") drawFig(); window.scrollTo(0,0); }
+window.addEventListener("hashchange",route);
+setInterval(()=>{ renderHome(); },30000);
+
+/* ===== start ===== */
+route(); renderAll();
+function goLocal(){ if(mode==="live") return; mode="local"; myId="local";
+  try{ const s=JSON.parse(localStorage.getItem(LS)||"null"); if(s&&typeof s==="object") riders={local:s}; }catch(e){} renderAll(); }
+(async()=>{ const fb=setTimeout(goLocal,10000);
+  try{ if(!window.claude||typeof window.claude.use!=="function"){ clearTimeout(fb); goLocal(); return; }
+    const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+    if(!db||!user){ clearTimeout(fb); goLocal(); return; }
+    myId=await user.id(); try{ isOwner=!!(await user.isOwner()); }catch(e){}
+    claude.use("assets").then(a=>{ assets=a; renderLog(); }).catch(()=>{});
+    let canWrite=null; try{ canWrite=await user.can("data.write"); }catch(e){}
+    col=db.collection("riders");
+    col.onSnapshot(snap=>{ clearTimeout(fb); const fresh=normalize(snap); if(myId&&riders[myId]&&(pending||saving)) fresh[myId]=riders[myId];
+      riders=fresh; mode=canWrite===false?"readonly":"live"; renderAll(); }, ()=>{ clearTimeout(fb); goLocal(); });
+  }catch(e){ clearTimeout(fb); goLocal(); } })();
+}
+</script>
+</body>
+</html>

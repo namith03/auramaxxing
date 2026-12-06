@@ -1,0 +1,103 @@
+---
+name: auramaxxing-app
+description: Use when changing, extending, debugging or republishing the Auramaxxing 26/27 snowboard crew app (index.html, the claude.ai artifact), or when answering questions about the crew's 2026–27 Indy Pass season plan, aura scoring, GPX logic or the app's data.
+---
+
+# Auramaxxing 26/27: app + season plan
+
+A friends league for 5 snowboarders from Framingham, MA, riding the 2026–27 Indy Pass season. One self-contained HTML file (`index.html`) published as a claude.ai artifact. Every change must keep the look, voice, data shape and scoring identical unless the owner explicitly asks to change them.
+
+- Live artifact: https://claude.ai/artifact/PAD7zRAThgF7YamFsMcaYF · slug `b37236c7-9bd2-4172-aee6-e48e889e4f30` · title `Auramaxxing 26/27`
+- Repo: `index.html` (the app), `tests/e2e.py` (must pass), `tests/data/` (sample GPX + photo), `skills/auramaxxing-app/SKILL.md` (this file)
+
+## Golden rules
+1. **One file, no build step.** HTML + CSS + vanilla JS in `index.html`. No frameworks. Fonts only from Google Fonts (Big Shoulders Display + Inter). No remote images; the artifact CSP blocks them.
+2. **Never change scoring, the data shape or the db rules silently.** These are the league's rules. Change them only when the owner asks, and say so in the commit or PR.
+3. **Escape everything from shared data.** Use the `esc()` helper for any rider value (name, summary, ids) placed in HTML strings. Photo ids go through `encodeURIComponent`.
+4. **Phone first.** Test at 360–390px wide. Tap targets ≥44px, inputs 16px, nothing wider than the screen.
+5. **Run `python tests/e2e.py` before publishing.** If you change scoring or DAYS, update the expected numbers in the test in the same change.
+6. **Republish to the same slug** (never create a new artifact). The link is already shared with the crew.
+
+## Season plan (single source of truth = the Plan tab)
+Indy Pass: 2 free days per resort, 25% off a 3rd. Indy Base blackout windows 2026–27: **Dec 19–Jan 3, Jan 16–18, Feb 13–15** (Indy+ has none).
+
+| # | Date | Resort | Drive | Reservation | Base blackout |
+|---|---|---|---|---|---|
+| 1 | Sun Dec 13 | Pats Peak, NH | ~1h15 | Required | Clear |
+| 2 | Sun Dec 20 (optional) | Waterville Valley, NH | ~2h15 | — | Clear (no Indy blackouts) |
+| — | Dec 19–Jan 3 | Holiday blackout, no trips | | | |
+| 3 | Sat Jan 9 | Berkshire East, MA | ~1h50 | Required | Clear |
+| — | Sat Jan 16 | MLK rest week / rain-out backup | | | |
+| 4 | Sat Jan 23 | Ragged Mountain, NH | ~1h45 | Check | Not posted |
+| 5 | Sat–Sun Jan 30–31 | Smugglers' Notch, VT (overnight #1, both Indy days) | ~3h45 | Required | Clear |
+| 6 | Sat Feb 6 | Cannon, NH | ~2h30 | Encouraged | Not posted |
+| — | Feb 13–19 | Presidents' + MA vacation rest week / backup | | | |
+| 7 | Sat Feb 20 | Catamount, NY | ~2h30 | Required | Clear |
+| 8 | Sat Feb 27 | Magic Mountain, VT | ~2h45 | Required | Not posted |
+| 9 | Fri–Sat Mar 5–6 | Loveland, CO (overnight #2, fly BOS→DEN; backup Jay Peak VT Mar 6–7) | fly | — | Not posted |
+| 10 | Sat Mar 13 | Black Mountain, NH (finale + awards) | ~2h50 | — | Not posted |
+
+If Dec 20 is skipped: Sat Mar 20 at West Mountain, NY. Backups: Bousquet MA (no blackouts, no reservation), Mohawk CT, Tenney, McIntyre, Dartmouth Skiway NH, West Mountain NY, Bolton Valley VT. Allied (25% off, not free): Gore, Belleayre, Whiteface.
+Weather: strong El Niño, so New England is milder and mixed and Colorado is snowier. Swap rules: rain/thaw → snowmaking resorts (Pats, Ragged, Berkshire East, Waterville); 8"+ up north → move Magic/Cannon earlier; below 0°F + wind → Cannon to Waterville/Ragged; ice storm → next rest week.
+The Plan tab states decisions only: no version history, no "what changed" notes, no options left open. To change the plan, edit the `#v-plan` markup and keep `DAYS` (below) in sync.
+
+## Scoring (league rules from the owner; all points are "aura")
+| Event | Aura |
+|---|---|
+| Showed up at the resort | +100 |
+| Missed a resort day | −100 |
+| Green run | +20 each |
+| Blue run | +30 each |
+| Black ◆ run | +40 each |
+| Double black ◆◆ and above | +50 each |
+| Stunt captured on camera | +100 each |
+| Lift fall | −5 each |
+| Lift fall captured on camera | −10 each |
+
+- **GPX overrides manual** for attendance and the 4 run-difficulty counts. With no GPX, manual entries count. Stunts and lift falls are **always manual**. Implemented in `eff(e)` → `dayScore(e)` → `seasonScore(r)`.
+- **Aura of the Day:** the highest `dayScore` among riders who went (ties share). The crew buys the winner's chosen drink (beer/coffee/chai) on the next resort day. `dayWinners(id)`.
+- Tiers are cosmetic only (`TIERS`): NPC 0, Side Character 300, Main Character 800, Aura Farmer 1500, Certified Auramaxxer 2500, Mythic Aura 4000.
+- Each overnight day is its own resort day → 12 resort days in `DAYS` (d1–d12).
+
+## GPX logic (`parseGpx`)
+- Reads `<trkpt>` lat/lon/ele/time, sorted by time. Elevation is smoothed with a ±3-point moving average.
+- Runs are found with 25 m hysteresis (peak → trough). A run counts if it drops ≥40 m.
+- Difficulty comes from the steepest sustained pitch over ≥50 m horizontal: <18% green, 18–30% blue, 30–45% black, ≥45% double black.
+- Top speed in mph, ignoring >85 mph spikes. Vertical in ft.
+- Day match is by local date; location must be within 12 km of the day's resort coordinates. d10/d11 accept Loveland, Jay or Greek Peak coordinates. 03-05 → d10, 03-07 → d11, 03-06 → d11 only if d10 already holds a 03-05 GPX.
+- Only the summary is saved, never the file: `gpx:{ok,n:{g,b,k,d},runs,vft,mi,top,date,at}`.
+
+## Data model (claude.ai `db`, collection `riders`, doc id = `await user.id()`)
+```js
+riders/{userId} = {
+  name, emoji, drink: "beer"|"coffee"|"chai", joined, updated,
+  prep: { p1:true, ... },                       // ready-to-ride checklist (PREP)
+  days: { d1: { st:"went"|"missed", g,b,k,d,s,f,c,   // manual counts (s=stunts, f=lift falls, c=falls on camera)
+                gpx:{...}, photos:[{id}], summary } }
+}
+```
+Capability declaration (keep exactly unless asked):
+```json
+{"db":{"rules":[{"path":"riders","read":"view","write":"owner"},{"path":"riders/{self}","read":"view","write":"interact"}]},
+ "user":{}, "assets":{"upload":"interact"}}
+```
+Everyone can read. Each rider writes only their own doc. Only the owner can remove riders. Max 5 riders (`MAX`). Photos: ≤5 per day, downscaled client-side to 1600px JPEG, uploaded with `assets.upload`, served at `/_blob/<id>`. Writes are debounced (`queueSave` → `flush`, one at a time). Without `window.claude` the page falls back to **offline preview** (localStorage key `crewLeagueLocal2`).
+
+## App structure
+Hash routes, one `<section class="view" id="v-…">` each: `#home`, `#plan`, `#log`, `#gpx`, `#league` (nav label "Aura"), `#gear` (profile + checklist), `#help` (how it works + demo day). The bottom nav holds 5 tabs: Home, Plan, Log, GPX, Aura. Help is reached from the `?` button and the Home card. Old `#aura` links redirect to `#league`.
+- Log entries unlock at **7:00 AM local** on the day's date (`openAt`, `isOpen`) and stay open after.
+- Key constants at the top of the main script: `MAX, SHARE_URL, EMOJI, DRINKS, DAYS, LV, MAN, PREP, TIERS, HYPE_UP, HYPE_DN`.
+- Render functions: `renderHome, renderLog, renderLeague, renderGear, renderGpx, renderDemo`. `renderAll()` runs after every data change. `renderLog` skips while the summary textarea has focus.
+
+## Design system (match it exactly)
+- Night-mountain theme. Tokens are in `:root`: `--bg #060a14`, `--ink #eef4ff`, `--muted #8d9bb8`, `--ice #5ee7ff` (primary), `--pink #ff4f9a` (accent), `--gold #ffd34d` (winners), `--acc #b49bff` (overnights/demo), `--good #46e08a`, `--bad #ff6b6b`. Trail colours: `--lg` green, `--lb` blue, `--lk` black (white-ish), `--ld` double black (pink).
+- Type: `.disp` / h1 / h2 use Big Shoulders Display 800–900 in UPPERCASE. Body is Inter 16px. Big numbers (scores, counts) use the display font.
+- Components to reuse instead of inventing: `.card`, `.btn` (`.pink`, `.ghost`), `.pill` (`.good .warn .bad .ice .acc`), `.stat`, `.row` (leaderboard), `.st` + `.ctr` (counter rows), `.seg` (went/missed), `.days` (day chips), `.it` (checklist item), `.recap`, `.trip` (plan schedule), `.empty`, `.toast`, `confetti()`.
+- Voice: playful, friend-group, Gen-Z aura slang ("aura secured", "the chairlift humbled you"), but every instruction is clear and literal. Emojis are used sparingly as markers (🏂 📡 📸 👑). Respect `prefers-reduced-motion`.
+
+## Workflow for an editor
+1. Read this skill and `index.html`. Make the change in `index.html` only.
+2. `python tests/e2e.py`, then also look at the page at 390px (Playwright screenshot) for anything visual.
+3. Republish to slug `b37236c7-9bd2-4172-aee6-e48e889e4f30` with the artifact tools (`publish_files` with `as: "index.html"`, `base_version` from `get_artifact`). If you add a capability, declare it first (whole declaration, see above), then publish.
+4. Commit to the repo with a short message describing the change for the crew.
+5. Never wipe or rewrite riders' data. If a data migration is unavoidable, read with `db_list`, then write with `ifVersion`, one doc at a time.
