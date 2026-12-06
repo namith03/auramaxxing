@@ -69,7 +69,7 @@ The Plan tab states decisions only: no version history, no "what changed" notes,
 - Only the summary is saved, never the file: `gpx:{ok,n:{g,b,k,d},runs,vft,mi,top,date,at}`.
 
 ## Data model (stored inside the page)
-Why: claude.ai only lets people *outside the owner's account* write saved `db` data if they are the owner, so friends' saves were silently refused. Email invitees with **Can edit** *can* publish new versions of the page, so the league state is embedded in the HTML and every save republishes the page.
+Why: claude.ai doesn't let people *outside the owner's account* write saved `db` data, so friends' saves were refused. Email invitees with **Can edit** *can* publish new versions of the page, so the league state is embedded in the HTML and every save republishes the page.
 ```html
 <script type="application/json" id="league-state">{"v":1,"riders":{ "<userId>": {...} }}</script>   <!-- '<' written as \u003c -->
 ```
