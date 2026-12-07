@@ -649,7 +649,7 @@ function renderHome(){
     $("hWhere").textContent=next[3]; $("hChips").innerHTML=`<span class="pill ice">${esc(next[2])}</span><span class="pill">Log opens 7:00 AM</span><a class="pill acc" href="#plan" style="text-decoration:none">See the plan →</a>`;
   } else { $("hKick").textContent="SEASON"; $("hCount").innerHTML="DONE"; $("hWhere").textContent="See you next winter"; $("hChips").innerHTML=""; }
   const m=me();
-  $("hJoin").hidden=!!m||!(mode==="live"||mode==="local");
+  $("hJoin").hidden=!!m||mode==="connecting"||Object.keys(riders).length>=MAX;
   if(m){ const rows=sorted(); const place=rows.findIndex(x=>x.id===myId)+1; const went=DAYS.filter(([d])=>eff((m.days||{})[d]).st==="went").length;
     const wins=DAYS.filter(([d])=>dayWinners(d).w.includes(myId)).length; const prep=Object.values(m.prep||{}).filter(Boolean).length;
     const T=tier(seasonScore(m)); $("hStats").innerHTML=`<div class="stat aurastat"><b>${seasonScore(m)}</b><span>aura · #${place} of ${rows.length}</span>
@@ -677,7 +677,7 @@ function treat(el){ const done=DAYS.filter(([id])=>dayWinners(id).w.length); con
 
 /* ===== LOG ===== */
 function renderLog(){ if(document.activeElement&&document.activeElement.id==="sumIn") return;
-  const m=me(); $("logJoin").hidden=!!m||!(mode==="live"||mode==="local"); $("logWrap").hidden=!m; if(!m) return;
+  const m=me(); $("logJoin").hidden=!!m||mode==="connecting"; $("logWrap").hidden=!m; if(!m) return;
   const days=m.days||{};
   $("aDays").innerHTML=DAYS.map(([id,date,label,place])=>{ const x=eff(days[id]); const tag=x.src==="gpx"?" 📡":x.st==="went"?" ✓":x.st==="missed"?" ✗":isOpen(id)?"":" 🔒";
     return `<button type="button" role="tab" data-day="${id}" class="${id===sel?"on":""} ${x.st} ${isOpen(id)?"":"lock"}" aria-selected="${id===sel}"><small>${esc(label)}</small>${esc(place)}${tag}</button>`; }).join("");
@@ -920,6 +920,8 @@ function route(){ let v=(location.hash||"#home").slice(1); if(v==="aura") v="lea
 window.addEventListener("hashchange",route);
 setInterval(()=>{ renderHome(); },30000);
 
+/* ===== debug (read-only) ===== */
+window.__aura=Object.freeze({get mode(){return mode},get me(){return myId},get riderIds(){return Object.keys(riders)},get pendingMine(){return pendingMine},get access(){return access},get saving(){return saving}});
 /* ===== start ===== */
 route(); renderAll();
 function goLocal(){ if(mode==="live"||mode==="pending") return; mode="local"; myId="local";

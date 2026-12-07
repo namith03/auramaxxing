@@ -11,12 +11,19 @@ an error and no false "welcome".
 
 Run:  pip install playwright && playwright install chromium && python tests/e2e.py
 """
-import datetime, json, pathlib, re, sys, tempfile
+import datetime, functools, http.server, json, pathlib, re, shutil, sys, tempfile, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "tests" / "data"
 TMP = pathlib.Path(tempfile.mkdtemp())
+# Serve pages over http (like claude.ai serves https): file:// pages lose sessionStorage on reload in headless Chromium.
+BASE = TMP / "base.html"; shutil.copy(ROOT / "index.html", BASE)
+_srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(TMP)))
+_srv.RequestHandlerClass.log_message = lambda *a: None
+threading.Thread(target=_srv.serve_forever, daemon=True).start()
+URL = f"http://127.0.0.1:{_srv.server_address[1]}/"
+def url(p): return URL + p.name
 DAY = datetime.datetime(2026, 12, 13, 16, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=-5)))
 
 def mock(uid, can_edit=True, fail=None):
@@ -41,20 +48,22 @@ class Tab:
         self.errs = []
         self.pg.on("pageerror", lambda e: self.errs.append(str(e)))
         self.pg.clock.install(time=DAY)
-        self.cur = ROOT / "index.html"
+        self.cur = BASE
         self.pg.expose_function("getSrc", lambda: self.cur.read_text())
         self.pg.add_init_script(mock(uid, **kw))
     def open(self, path, hash="#home"):
         self.cur = path
-        self.pg.goto(path.as_uri() + hash); self.pg.reload(); self.pg.wait_for_timeout(400)  # always a real reload
+        self.pg.goto(url(path) + hash); self.pg.reload(); self.pg.wait_for_timeout(400)  # always a real reload
     def reload_published(self, hash="#home"):
         """Simulate the platform reload after a successful publish."""
-        self.pg.wait_for_function("window.__published", timeout=5000)
+        try: self.pg.wait_for_function("window.__published", timeout=15000)
+        except Exception:
+            sys.exit("FAIL: no publish at %s%s state=%r ss=%r" % (self.cur.name, hash, self.pg.evaluate("({mode:__aura.mode,me:__aura.me,ids:__aura.riderIds,saving:__aura.saving})"), self.pg.evaluate("Object.keys(sessionStorage)")))
         html = self.pg.evaluate("window.__published")
-        p = TMP / f"v{len(list(TMP.iterdir()))}.html"; p.write_text(html)
+        p = TMP / f"v{len(list(TMP.glob('v*.html')))}.html"; p.write_text(html)
         self.open(p, hash); return p
     def board(self):
-        self.pg.goto(self.cur.as_uri() + "#league"); self.pg.wait_for_timeout(300)
+        self.pg.goto(url(self.cur) + "#league"); self.pg.wait_for_timeout(300)
         return self.pg.inner_text("#lBoard")
 
 def check(cond, msg):
@@ -65,19 +74,19 @@ def main():
         b = p.chromium.launch()
 
         # 1. Owner opens: seeded NamSnow is on the board, status is Live
-        own = Tab(b, "u_4uSl0uJsujC9TM8JnYSHuw"); own.open(ROOT / "index.html")
+        own = Tab(b, "u_4uSl0uJsujC9TM8JnYSHuw"); own.open(BASE)
         check("Live" in own.pg.inner_text("#aStatus"), "owner not live")
         check("NamSnow" in own.board(), "seeded rider missing")
 
         # 2. Friend joins from his own account -> publish -> reload: both riders present
-        nav = Tab(b, "u_naveen"); nav.open(ROOT / "index.html", "#gear")
+        nav = Tab(b, "u_naveen"); nav.open(BASE, "#gear")
         nav.pg.fill("#jName", "Naveen"); nav.pg.click('[data-dr="chai"]'); nav.pg.click("#jGo")
         v1 = nav.reload_published()
         board = nav.board(); check("Naveen" in board and "NamSnow" in board, "join not saved: " + board)
         check(nav.pg.inner_text("#meName") == "Naveen", "chip not updated")
 
         # 3. GPX + stunt + photo + summary, each saved via publish/reload
-        nav.pg.goto(v1.as_uri() + "#gpx"); nav.pg.wait_for_timeout(300)
+        nav.pg.goto(url(v1) + "#gpx"); nav.pg.wait_for_timeout(300)
         nav.pg.set_input_files("#gpxIn", str(DATA / "pats-peak-sample.gpx")); nav.pg.wait_for_timeout(400)
         nav.pg.click("#gpxApply"); v2 = nav.reload_published("#log")
         nav.pg.click('[data-inc="s"]'); v3 = nav.reload_published("#log")
@@ -92,18 +101,22 @@ def main():
 
         # 4. Collision: first publish is rejected as conflict; after reload the edit is re-applied and saved
         col = Tab(b, "u_priya", fail="conflict"); col.open(v5, "#gear")
-        col.pg.fill("#jName", "PowderPriya"); col.pg.click("#jGo"); col.pg.wait_for_timeout(500)
-        check(col.pg.evaluate("window.__conflict===true"), "conflict not simulated")
+        col.pg.fill("#jName", "PowderPriya"); col.pg.click("#jGo")
+        col.pg.wait_for_function("window.__conflict===true", timeout=15000)
         col.open(v5, "#home")                       # platform reloads to the winning version
         v6 = col.reload_published()                 # resume() re-applies and publishes again
         check("PowderPriya" in col.board() and "Naveen" in col.board(), "collision merge failed")
 
         # 5. View-only friend: can still join (kept on phone, pending), copies entry code; owner imports it
-        ro = Tab(b, "u_viewer", can_edit=False); ro.open(v6, "#gear")
+        ro = Tab(b, "u_viewer", can_edit=False); ro.open(v6, "#home")
+        check(ro.pg.is_visible("#hJoin"), "Home join card hidden for sync-mode friend")
+        ro.pg.goto(url(ro.cur) + "#log"); ro.pg.wait_for_timeout(200)
+        check(ro.pg.is_visible("#logJoin"), "Log join card hidden for sync-mode friend")
+        ro.pg.goto(url(ro.cur) + "#gear"); ro.pg.wait_for_timeout(200)
         check("Offline sync mode" in ro.pg.inner_text("#aStatus"), "pending status: " + ro.pg.inner_text("#aStatus"))
         ro.pg.fill("#jName", "ViewerVik"); ro.pg.click("#jGo"); ro.pg.wait_for_timeout(500)
         check("pending sync" in ro.board(), "pending badge missing")
-        ro.pg.goto(ro.cur.as_uri() + "#gear"); ro.pg.wait_for_timeout(300)
+        ro.pg.goto(url(ro.cur) + "#gear"); ro.pg.wait_for_timeout(300)
         code = ro.pg.input_value("#gCode"); check(code.startswith("AURA1."), "no entry code")
         own.open(v6, "#league"); own.pg.wait_for_timeout(300)
         check(own.pg.is_visible("#lImport"), "owner import card hidden")
@@ -113,7 +126,7 @@ def main():
 
         # 6. Refused save: falls back to pending (nothing lost); owner's open app syncs it via the live relay
         bad = Tab(b, "u_bad", fail="not_writer"); bad.open(v7, "#gear")
-        bad.pg.fill("#jName", "Ghost"); bad.pg.click("#jGo"); bad.pg.wait_for_timeout(700)
+        bad.pg.fill("#jName", "Ghost"); bad.pg.click("#jGo"); bad.pg.wait_for_function("window.__presence", timeout=15000)
         check("pending sync" in bad.board(), "refused join should be kept as pending")
         pres = bad.pg.evaluate("window.__presence"); check(pres and pres["aura"]["r"]["name"] == "Ghost", "no relay presence")
         own.pg.evaluate("window.__published=null")
@@ -124,7 +137,7 @@ def main():
         bad.open(v8, "#home"); check("pending sync" not in bad.board(), "pending should clear once synced")
 
         # 7. Help demo still adds up
-        own.pg.goto((ROOT / "index.html").as_uri() + "#help"); own.pg.wait_for_timeout(200)
+        own.pg.goto(url(BASE) + "#help"); own.pg.wait_for_timeout(200)
         check(own.pg.inner_text("#dmTot").startswith("445"), "demo total")
 
         errs = own.errs + nav.errs + col.errs + ro.errs + bad.errs

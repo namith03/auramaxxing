@@ -91,6 +91,8 @@ Save flow (`/* ===== save ===== */`):
   1. **Live relay:** a friend broadcasts their rider through `room.presence({aura:{id,r}})`. When the **owner** has the app open at the same time, `room.onPeers` → `absorb()` merges any newer entries and publishes.
   2. **Entry code:** Profile → "Copy my entry code" (`AURA1.` + base64 JSON `{id,r}`). The owner pastes it into the Aura tab → "Commissioner: import entry codes".
   Every incoming rider passes through `clean()` (whitelists fields, clamps numbers, ≤5 photos, ≤600-char summary) before it's merged. Once the page holds a copy at least as new, the friend's pending flag clears on reload.
+- Join entry points: the top-right chip (`#gear`), the Home card `#hJoin`, and the Log card `#logJoin`. All three show in `live`, `pending` and `local` modes.
+- Debugging: `window.__aura` is a read-only view of `mode`, `me`, `riderIds`, `pendingMine`, `access` and `saving`.
 - No user identity → a random `anon_…` id in localStorage `auraLocalId`. The status line and Profile show access diagnostics (`access`).
 - Each client changes only its own rider by convention. Only the owner sees "Remove rider".
 - The legacy `db` collection `riders` is unused now (it held NamSnow, which was migrated into the page).
@@ -116,7 +118,7 @@ Hash routes, one `<section class="view" id="v-…">` each: `#home`, `#plan`, `#l
 
 ## Workflow for an editor
 1. Read this skill and `index.html`. Make the change in `index.html` only.
-2. `python tests/e2e.py`, then also look at the page at 390px (Playwright screenshot) for anything visual.
+2. `python tests/e2e.py` (serves pages over local HTTP; `file://` loses sessionStorage on reload), then also look at the page at 390px (Playwright screenshot) for anything visual.
 3. **Merge the live data first:** `read_artifact` the slug, copy the `league-state` JSON block into your `index.html`, then rerun the test. Republish to slug `b37236c7-9bd2-4172-aee6-e48e889e4f30` (`publish_files` with `as: "index.html"`, `base_version` from `get_artifact`, `shared_live:"public"`, `artifact_title:"Auramaxxing 26/27"`). If you add a capability, declare it first (whole declaration, see above), then publish.
 4. Commit to the repo with a short message describing the change for the crew.
 5. Never wipe or rewrite riders' data. A data migration means editing the embedded `league-state` JSON from the *live* page, never from an old repo copy.
