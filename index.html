@@ -542,7 +542,7 @@ textarea{background:#0e1630;border:1px solid var(--line);color:var(--ink);border
   </div>
 </nav>
 
-<script type="application/json" id="league-state">{"v":1,"riders":{"u_4uSl0uJsujC9TM8JnYSHuw":{"days":{},"drink":"beer","emoji":"🐺","joined":1796580271050,"name":"NamSnow","prep":{},"updated":1796596005910}}}</script>
+<script type="application/json" id="league-state">{"v":1,"riders":{"u_4uSl0uJsujC9TM8JnYSHuw":{"days":{},"drink":"beer","emoji":"🐺","joined":1796580271050,"name":"NamSnow","prep":{"p1":true,"p2":true,"p3":true,"p4":true,"p5":true,"p6":true,"p9":true,"p10":true,"p12":true,"p20":true,"p21":true,"p22":true,"p23":true,"p24":true,"p26":true},"updated":1796673901892}}}</script>
 <script>
 {
 const MAX=5;
@@ -760,7 +760,7 @@ function failSave(msg){ saving=false; pending=false; try{ sessionStorage.removeI
 async function publishNow(flash){
   if(mode==="local"){ const m=me(); try{ if(m) localStorage.setItem(LS,JSON.stringify(m)); }catch(e){} ind(""); if(flash) toast(flash.msg); return; }
   if(mode==="pending"||!art){ goPending(); if(flash) toast(flash.msg+" · ⏳ pending sync"); return; }
-  saving=true; ind("Saving…","wait"); try{ if(flash) sessionStorage.setItem(SF,JSON.stringify(flash)); }catch(e){}
+  saving=true; rememberScroll(); ind("Saving…","wait"); try{ if(flash) sessionStorage.setItem(SF,JSON.stringify(flash)); }catch(e){}
   const src=await getSrc(); if(!src){ goPending("page source unavailable"); if(flash) toast(flash.msg+" · ⏳ pending sync"); return; }
   try{ await art.publish(buildDoc(src)); setTimeout(()=>{ if(saving){ saving=false; ind("Saved ✓","ok"); setTimeout(()=>ind(""),2500); } },6000); }
   catch(e){ const c=String((e&&(e.code||e.reason||e.message))||e);
@@ -913,19 +913,29 @@ renderDemo();
 
 /* ===== routing ===== */
 const VIEWS=["home","plan","log","gpx","league","gear","help"];
+let firstRoute=true;
 function route(){ let v=(location.hash||"#home").slice(1); if(v==="aura") v="league"; if(!VIEWS.includes(v)) v="home";
   VIEWS.forEach(n=>$("v-"+n).hidden=n!==v); document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));
   if(v==="gear"){ const m=me(); if(m){ form.emoji=emojiOk(m.emoji); form.drink=drinkOk(m.drink)[0]; } renderGear(); }
-  if(v==="gpx") drawFig(); window.scrollTo(0,0); }
+  if(v==="gpx") drawFig(); if(!firstRoute) window.scrollTo(0,0); firstRoute=false; }
 window.addEventListener("hashchange",route);
 setInterval(()=>{ renderHome(); },30000);
+
+/* ===== keep scroll position across save reloads ===== */
+const SK="auraScroll"; let scrollT=null, restored=false;
+function rememberScroll(){ try{ sessionStorage.setItem(SK,JSON.stringify({h:location.hash||"#home",y:Math.round(scrollY),t:Date.now()})); }catch(e){} }
+addEventListener("scroll",()=>{ clearTimeout(scrollT); scrollT=setTimeout(rememberScroll,120); },{passive:true});
+addEventListener("pagehide",rememberScroll);
+function restoreScroll(){ let p=null; try{ p=JSON.parse(sessionStorage.getItem(SK)||"null"); }catch(e){}
+  if(!p||p.h!==(location.hash||"#home")||Date.now()-p.t>30*60e3||!p.y) return;
+  const go=()=>window.scrollTo({top:p.y,behavior:"instant"}); go(); requestAnimationFrame(go); setTimeout(go,150); restored=true; }
 
 /* ===== debug (read-only) ===== */
 window.__aura=Object.freeze({get mode(){return mode},get me(){return myId},get riderIds(){return Object.keys(riders)},get pendingMine(){return pendingMine},get access(){return access},get saving(){return saving}});
 /* ===== start ===== */
-route(); renderAll();
+route(); renderAll(); restoreScroll();
 function goLocal(){ if(mode==="live"||mode==="pending") return; mode="local"; myId="local";
-  try{ const l=JSON.parse(localStorage.getItem(LS)||"null"); if(l&&typeof l==="object") riders.local=l; }catch(e){} renderAll(); }
+  try{ const l=JSON.parse(localStorage.getItem(LS)||"null"); if(l&&typeof l==="object") riders.local=l; }catch(e){} renderAll(); restoreScroll(); }
 function resume(){ /* after a reload caused by any save: re-apply my unsaved edit, show the flash message */
   let p=null,fl=null; try{ p=JSON.parse(sessionStorage.getItem(SS)||"null"); fl=JSON.parse(sessionStorage.getItem(SF)||"null"); }catch(e){}
   if(p&&p.id===myId&&p.r){ if(p.sel) sel=p.sel; const cur=riders[myId];
@@ -950,7 +960,7 @@ function resume(){ /* after a reload caused by any save: re-apply my unsaved edi
       if(isOwner&&mode==="live"&&typeof r.onPeers==="function") r.onPeers(ps=>{ const arr=Array.isArray(ps)?ps:Object.values(ps||{});
         absorb(arr.map(p=>{ const o=p&&(p.presence||p.state||p.data||p); return o&&o.aura; }).filter(Boolean),"Synced"); });
       renderGear(); }).catch(()=>{});
-    renderAll(); if(mode==="live"){ resume(); if(pendingMine){ pendingMine=false; try{ localStorage.removeItem(PK); }catch(e){} publishNow({msg:"Your saved entries synced ✓"}); } }
+    renderAll(); restoreScroll(); if(mode==="live"){ resume(); if(pendingMine){ pendingMine=false; try{ localStorage.removeItem(PK); }catch(e){} publishNow({msg:"Your saved entries synced ✓"}); } }
   }catch(e){ clearTimeout(fb); goLocal(); } })();
 }
 </script>

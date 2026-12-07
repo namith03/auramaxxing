@@ -92,6 +92,7 @@ Save flow (`/* ===== save ===== */`):
   2. **Entry code:** Profile → "Copy my entry code" (`AURA1.` + base64 JSON `{id,r}`). The owner pastes it into the Aura tab → "Commissioner: import entry codes".
   Every incoming rider passes through `clean()` (whitelists fields, clamps numbers, ≤5 photos, ≤600-char summary) before it's merged. Once the page holds a copy at least as new, the friend's pending flag clears on reload.
 - Join entry points: the top-right chip (`#gear`), the Home card `#hJoin`, and the Log card `#logJoin`. All three show in `live`, `pending` and `local` modes.
+- Scroll position: every save reloads the page, so the scroll position is remembered continuously in sessionStorage (`auraScroll`) and restored after a reload on the same tab (`restoreScroll`, also re-run once the rider loads). Switching tabs still starts at the top.
 - Debugging: `window.__aura` is a read-only view of `mode`, `me`, `riderIds`, `pendingMine`, `access` and `saving`.
 - No user identity → a random `anon_…` id in localStorage `auraLocalId`. The status line and Profile show access diagnostics (`access`).
 - Each client changes only its own rider by convention. Only the owner sees "Remove rider".

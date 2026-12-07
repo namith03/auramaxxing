@@ -136,7 +136,18 @@ def main():
         brd = own.board(); check("Ghost" in brd and "ViewerVik" in brd and "Naveen" in brd, "relay sync failed: " + brd)
         bad.open(v8, "#home"); check("pending sync" not in bad.board(), "pending should clear once synced")
 
-        # 7. Help demo still adds up
+        # 7. Scroll position survives a save reload (checklist far down the Profile tab)
+        sc = Tab(b, "u_4uSl0uJsujC9TM8JnYSHuw"); sc.open(v8, "#gear")
+        sc.pg.locator('[data-prep="p24"]').scroll_into_view_if_needed(); sc.pg.wait_for_timeout(300)
+        y0 = sc.pg.evaluate("scrollY"); check(y0 > 800, "checklist should be far down: %r" % y0)
+        sc.pg.click('[data-prep="p24"]'); sc.pg.wait_for_timeout(300)
+        sc.reload_published("#gear"); sc.pg.wait_for_timeout(500)
+        y1 = sc.pg.evaluate("scrollY"); check(abs(y1 - y0) < 60, "scroll jumped from %r to %r" % (y0, y1))
+        check('aria-pressed="true"' in sc.pg.inner_html("#aPrep"), "checklist tick not saved")
+        sc.pg.goto(url(sc.cur) + "#home"); sc.pg.wait_for_timeout(200)
+        check(sc.pg.evaluate("scrollY") == 0, "switching tabs should start at the top")
+
+        # 8. Help demo still adds up
         own.pg.goto(url(BASE) + "#help"); own.pg.wait_for_timeout(200)
         check(own.pg.inner_text("#dmTot").startswith("445"), "demo total")
 
