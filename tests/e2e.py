@@ -28,8 +28,9 @@ def mock(uid, can_edit=True, fail=None):
    if(conflictOnce){ sessionStorage.setItem("__c","1"); window.__conflict=true; const e=new Error("conflict"); e.code="conflict"; throw e; }
    window.__published=html; }};
  const assets={upload:async()=>({id:"img"+Date.now()+(n++)}),delete:async()=>{}};
+ const room={presence:(p)=>{ window.__presence=p; }, onPeers:(fn)=>{ window.__peersCb=fn; }};
  const user={id:async()=>CFG.uid,isOwner:async()=>CFG.uid==="u_4uSl0uJsujC9TM8JnYSHuw",canEdit:async()=>CFG.canEdit,can:async()=>CFG.canEdit};
- window.claude={use:async(name)=>({artifact,user,assets})[name]||null};
+ window.claude={use:async(name)=>({artifact,user,assets,room})[name]||null};
  window.fetch=async()=>({ok:true,text:async()=>await window.getSrc()});
 })();""" % json.dumps({"uid": uid, "canEdit": can_edit, "fail": fail})
 
@@ -97,16 +98,30 @@ def main():
         v6 = col.reload_published()                 # resume() re-applies and publishes again
         check("PowderPriya" in col.board() and "Naveen" in col.board(), "collision merge failed")
 
-        # 5. View-only friend: no join form, clear status
+        # 5. View-only friend: can still join (kept on phone, pending), copies entry code; owner imports it
         ro = Tab(b, "u_viewer", can_edit=False); ro.open(v6, "#gear")
-        check("View only" in ro.pg.inner_text("#aStatus"), "readonly status")
-        check(ro.pg.is_hidden("#gForm"), "readonly should not see join form")
+        check("Offline sync mode" in ro.pg.inner_text("#aStatus"), "pending status: " + ro.pg.inner_text("#aStatus"))
+        ro.pg.fill("#jName", "ViewerVik"); ro.pg.click("#jGo"); ro.pg.wait_for_timeout(500)
+        check("pending sync" in ro.board(), "pending badge missing")
+        ro.pg.goto(ro.cur.as_uri() + "#gear"); ro.pg.wait_for_timeout(300)
+        code = ro.pg.input_value("#gCode"); check(code.startswith("AURA1."), "no entry code")
+        own.open(v6, "#league"); own.pg.wait_for_timeout(300)
+        check(own.pg.is_visible("#lImport"), "owner import card hidden")
+        own.pg.fill("#lCodes", "hey here's mine " + code); own.pg.click("#lImpBtn")
+        v7 = own.reload_published("#league")
+        check("ViewerVik" in own.board(), "import failed")
 
-        # 6. Refused save: error banner, no welcome, rider not added
-        bad = Tab(b, "u_bad", fail="not_writer"); bad.open(v6, "#gear")
-        bad.pg.fill("#jName", "Ghost"); bad.pg.click("#jGo"); bad.pg.wait_for_timeout(600)
-        check("Not saved" in bad.pg.inner_text("#saveInd"), "no error shown")
-        check("Ghost" not in bad.board(), "refused join still shown on board")
+        # 6. Refused save: falls back to pending (nothing lost); owner's open app syncs it via the live relay
+        bad = Tab(b, "u_bad", fail="not_writer"); bad.open(v7, "#gear")
+        bad.pg.fill("#jName", "Ghost"); bad.pg.click("#jGo"); bad.pg.wait_for_timeout(700)
+        check("pending sync" in bad.board(), "refused join should be kept as pending")
+        pres = bad.pg.evaluate("window.__presence"); check(pres and pres["aura"]["r"]["name"] == "Ghost", "no relay presence")
+        own.pg.evaluate("window.__published=null")
+        own.open(v7, "#league"); own.pg.wait_for_timeout(300)
+        own.pg.evaluate("p => window.__peersCb([{presence:p}])", pres)
+        v8 = own.reload_published("#league")
+        brd = own.board(); check("Ghost" in brd and "ViewerVik" in brd and "Naveen" in brd, "relay sync failed: " + brd)
+        bad.open(v8, "#home"); check("pending sync" not in bad.board(), "pending should clear once synced")
 
         # 7. Help demo still adds up
         own.pg.goto((ROOT / "index.html").as_uri() + "#help"); own.pg.wait_for_timeout(200)

@@ -8,7 +8,7 @@ description: Use when changing, extending, debugging or republishing the Auramax
 A friends league for 5 snowboarders from Framingham, MA, riding the 2026–27 Indy Pass season. One self-contained HTML file (`index.html`) published as a claude.ai artifact. Every change must keep the look, voice, data shape and scoring identical unless the owner explicitly asks to change them.
 
 - Live artifact: https://claude.ai/artifact/PAD7zRAThgF7YamFsMcaYF · slug `b37236c7-9bd2-4172-aee6-e48e889e4f30` · title `Auramaxxing 26/27`
-- Repo: `index.html` (the app), `tests/e2e.py` (must pass: 7 scenarios incl. friend join, save collision, view-only, refused save), `tests/data/` (sample GPX + photo), `skills/auramaxxing-app/SKILL.md` (this file)
+- Repo: `index.html` (the app), `tests/e2e.py` (must pass: owner, friend join, GPX/photo/summary, save collision, view-only friend via entry code, refused save via live relay, help demo), `tests/data/` (sample GPX + photo), `skills/auramaxxing-app/SKILL.md` (this file)
 
 ## Golden rules
 1. **One file, no build step.** HTML + CSS + vanilla JS in `index.html`. No frameworks. Fonts only from Google Fonts (Big Shoulders Display + Inter). No remote images; the artifact CSP blocks them.
@@ -84,15 +84,20 @@ riders[userId] = {                               // userId = await claude.use("u
 Save flow (`/* ===== save ===== */`):
 - `queueSave()` debounces 1.5s and stashes my edit in `sessionStorage` (`auraPending`). `publishNow()` fetches the page's own source (`index.html`, else `location.href`), swaps the JSON in `league-state` (`buildDoc`), and calls `art.publish(html)`. Every open view reloads to the new version.
 - After a reload, `resume()` re-applies my stashed edit if the page's copy is older (a `conflict` from someone else's save at the same moment) and republishes, up to 3 tries. Flash messages (welcome, saved) survive the reload via `auraFlash`.
-- Joins and saves are **never** shown as successful until the publish goes through. Refusals (`not_writer`/`not_granted`) show the red `#saveInd` banner and revert local state.
+- Joins and saves are **never** shown as successful until the publish goes through. Refusals or failures never lose data: `goPending()` keeps the entry on the phone and switches to pending sync.
 - The summary saves on Save, or when the textarea loses focus. It doesn't save per keystroke, because each save reloads the page.
-- Modes: `live` (user + artifact capability, `canEdit()` not false), `readonly` (Viewers or the public link: no join form, clear status), `local` (opened as a file: offline preview, localStorage `crewLeagueLocal2`).
+- Modes: `live` (user + artifact capability, `canEdit()` not false), `pending` (signed-in friends whose access can't publish, or whose publish was refused), `local` (opened as a file: offline preview, localStorage `crewLeagueLocal2`).
+- **Pending sync (friends without publish rights):** they can still join and log. Their rider is kept in localStorage `auraPendingRider` and marked "⏳ pending sync". It reaches the page by either of two routes:
+  1. **Live relay:** a friend broadcasts their rider through `room.presence({aura:{id,r}})`. When the **owner** has the app open at the same time, `room.onPeers` → `absorb()` merges any newer entries and publishes.
+  2. **Entry code:** Profile → "Copy my entry code" (`AURA1.` + base64 JSON `{id,r}`). The owner pastes it into the Aura tab → "Commissioner: import entry codes".
+  Every incoming rider passes through `clean()` (whitelists fields, clamps numbers, ≤5 photos, ≤600-char summary) before it's merged. Once the page holds a copy at least as new, the friend's pending flag clears on reload.
+- No user identity → a random `anon_…` id in localStorage `auraLocalId`. The status line and Profile show access diagnostics (`access`).
 - Each client changes only its own rider by convention. Only the owner sees "Remove rider".
 - The legacy `db` collection `riders` is unused now (it held NamSnow, which was migrated into the page).
 
 Capability declaration (keep exactly unless asked):
 ```json
-{"artifact":{}, "user":{}, "assets":{"upload":"interact"},
+{"artifact":{}, "user":{}, "assets":{"upload":"interact"}, "room":{},
  "db":{"rules":[{"path":"riders","read":"view","write":"owner"},{"path":"riders/{self}","read":"view","write":"interact"}]}}
 ```
 The artifact's sharing is **public** (anyone with the link can view). Tool calls that publish or declare need `shared_live:"public"` and `artifact_title:"Auramaxxing 26/27"`. Friends must be invited **by email with Can edit** to save. Photos: ≤5 per day, downscaled client-side to 1600px JPEG, uploaded with `assets.upload`, served at `/_blob/<id>`.

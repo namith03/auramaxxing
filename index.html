@@ -44,7 +44,7 @@ a{color:var(--ice)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,a:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
 .status{font-size:12.5px;color:var(--muted);margin-top:8px}
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:#1b1540;color:#fff;border:1px solid var(--acc);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:30;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:#1b1540;color:#fff;border:1px solid var(--acc);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:30;white-space:normal;max-width:92vw;width:max-content;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .saveind{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:800;background:#16224a;border:1px solid var(--line);max-width:92vw;text-align:center}
 .saveind.wait{border-color:var(--ice);color:var(--ice)}.saveind.ok{border-color:var(--good);color:var(--good)}.saveind.bad{border-color:var(--bad);color:#ffd6d6;background:#3a1218}
@@ -376,6 +376,12 @@ textarea{background:#0e1630;border:1px solid var(--line);color:var(--ink);border
   <div class="board" id="lBoard"></div>
   <h2>Weekly aura check</h2>
   <div id="lRecaps"></div>
+  <div id="lImport" class="card" hidden style="margin-top:14px;border-color:#4b3f7d">
+    <b>👑 Commissioner: import entry codes</b>
+    <p class="small muted" style="margin:6px 0 10px">Friends whose access can't save see a <b>Copy my entry code</b> button. Paste one or more codes here (one per line). Entries also sync automatically whenever you and they have the app open at the same time.</p>
+    <textarea id="lCodes" rows="3" placeholder="AURA1.eyJpZCI6…"></textarea>
+    <div style="margin-top:8px"><button class="btn" type="button" id="lImpBtn">Import</button></div>
+  </div>
   <h2>Season memories</h2>
   <div id="lReel"></div>
   <h2>Aura rules</h2>
@@ -412,6 +418,13 @@ textarea{background:#0e1630;border:1px solid var(--line);color:var(--ink);border
       <div class="f">If I win the day, the crew buys me a…<div class="pick drink" id="jDrink"></div></div>
       <div><button class="btn" type="submit" id="jGo">Join the crew</button></div>
     </form>
+  </div>
+  <div class="card" id="gSync" hidden style="margin-top:12px;border-color:#6d5426">
+    <b>⏳ Your entries are waiting to sync</b>
+    <p class="small" style="margin:6px 0 10px">Your claude.ai access can't save straight to the page, so everything is kept on this phone. It reaches the crew <b>automatically when the commissioner (page owner) has the app open at the same time</b>. To sync right away, copy your entry code and paste it in the group chat for the commissioner to import.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="gCopy">Copy my entry code</button></div>
+    <textarea id="gCode" rows="2" readonly style="margin-top:10px;font-size:12px" aria-label="Entry code"></textarea>
+    <p class="small muted" style="margin:6px 0 0">Access details for troubleshooting: <span id="gAccess"></span></p>
   </div>
   <div id="gPrepWrap" hidden>
     <h2>Ready-to-ride checklist</h2>
@@ -529,7 +542,7 @@ textarea{background:#0e1630;border:1px solid var(--line);color:var(--ink);border
   </div>
 </nav>
 
-<script type="application/json" id="league-state">{"v": 1, "riders": {"u_4uSl0uJsujC9TM8JnYSHuw": {"days": {}, "drink": "beer", "emoji": "🐺", "joined": 1796580271050, "name": "NamSnow", "prep": {}, "updated": 1796582986305}}}</script>
+<script type="application/json" id="league-state">{"v":1,"riders":{"u_4uSl0uJsujC9TM8JnYSHuw":{"days":{},"drink":"beer","emoji":"🐺","joined":1796580271050,"name":"NamSnow","prep":{},"updated":1796596005910}}}</script>
 <script>
 {
 const MAX=5;
@@ -597,7 +610,31 @@ let riders=readState(),myId=null,isOwner=false,mode="connecting",art=null;
 let form={emoji:EMOJI[0],drink:"coffee"};
 let sel=(DAYS.filter(d=>openAt(d[1]).getTime()<=Date.now()).pop()||DAYS[0])[0];
 let parsed=null, uploading=false, sumT=null;
-const LS="crewLeagueLocal2";
+const LS="crewLeagueLocal2", PK="auraPendingRider";
+let roomApi=null, access="checking…", pendingMine=false;
+function clean(r){ if(!r||typeof r!=="object") return null;
+  const o={name:String(r.name||"").trim().slice(0,20),emoji:emojiOk(r.emoji),drink:drinkOk(r.drink)[0],joined:+r.joined||Date.now(),updated:+r.updated||0,prep:{},days:{}};
+  if(!o.name) return null;
+  if(r.prep&&typeof r.prep==="object") PREP.forEach(c=>c.items.forEach(([id])=>{ if(r.prep[id]) o.prep[id]=true; }));
+  if(r.days&&typeof r.days==="object") DAYS.forEach(([id])=>{ const e=r.days[id]; if(!e||typeof e!=="object") return; const d={};
+    if(e.st==="went"||e.st==="missed") d.st=e.st; [...LV,...MAN].forEach(([k])=>{ if(e[k]) d[k]=num(e[k]); });
+    if(e.gpx&&typeof e.gpx==="object"&&e.gpx.ok){ const g=e.gpx,n=g.n||{}; d.gpx={ok:true,n:{g:num(n.g),b:num(n.b),k:num(n.k),d:num(n.d)},runs:num(g.runs),vft:Math.max(0,Math.min(99999,Math.round(+g.vft||0))),mi:+(Math.min(999,+g.mi||0)).toFixed(1),top:num(g.top),date:String(g.date||"").slice(0,10),at:+g.at||0}; }
+    if(Array.isArray(e.photos)) d.photos=e.photos.slice(0,5).filter(p=>p&&typeof p.id==="string").map(p=>({id:p.id.slice(0,80)}));
+    if(typeof e.summary==="string") d.summary=e.summary.slice(0,600);
+    o.days[id]=d; });
+  return o; }
+function savePending(){ const m=me(); if(!m) return; try{ localStorage.setItem(PK,JSON.stringify({id:myId,r:m})); }catch(e){} pendingMine=true; relayPush(); }
+function relayPush(){ const m=me(); if(roomApi&&m&&pendingMine){ try{ roomApi.presence({aura:{id:myId,r:m}}); }catch(e){} } }
+const b64e=t=>btoa(unescape(encodeURIComponent(t))), b64d=t=>decodeURIComponent(escape(atob(t)));
+function entryCode(){ const m=me(); return m?"AURA1."+b64e(JSON.stringify({id:myId,r:m})):""; }
+function absorb(list,why){ /* owner only: merge friends' entries into the page and publish */
+  if(!isOwner||mode!=="live") return 0; let n=0;
+  for(const a of list){ if(!a||typeof a.id!=="string"||a.id.length>120||a.id===myId) continue; const r=clean(a.r); if(!r) continue;
+    const cur=riders[a.id]; if(cur&&(cur.updated||0)>=r.updated) continue;
+    if(!cur&&Object.keys(riders).length>=MAX) continue;
+    if(Object.entries(riders).some(([id,x])=>id!==a.id&&(x.name||"").toLowerCase()===r.name.toLowerCase())) r.name=(r.name+"2").slice(0,20);
+    riders[a.id]=r; n++; }
+  if(n){ renderAll(); publishNow({msg:`${why}: ${n} crew entr${n===1?"y":"ies"} saved ✓`}); } return n; }
 function normalize_unused(snap){ const out={}; const list=Array.isArray(snap)?snap:(snap&&(snap.docs||snap.documents||snap.items))||[];
   list.forEach(d=>{ if(!d) return; const id=d.id; const data=typeof d.data==="function"?d.data():(d.data??d); if(id&&data&&typeof data==="object") out[id]=data; }); return out; }
 const me=()=>myId&&riders[myId];
@@ -628,7 +665,7 @@ function sorted(){ return Object.keys(riders).map(id=>({id,r:riders[id],t:season
   gpx:DAYS.filter(([d])=>eff((riders[id].days||{})[d]).src==="gpx").length})).sort((a,b)=>b.t-a.t||b.wins-a.wins); }
 function boardHTML(full){ const rows=sorted();
   let h=rows.map((x,i)=>`<div class="row${x.id===myId?" me":""}${i===0&&x.t>0?" first":""}"><div class="place">${i+1}</div><div class="ava">${emojiOk(x.r.emoji)}</div>
-    <div class="who"><b>${esc(x.r.name||"Rider")}</b> <span class="tier">${tier(x.t).name}</span><div class="sub">${x.went} day${x.went===1?"":"s"} · ${x.wins} win${x.wins===1?"":"s"}${x.gpx?` · ${x.gpx} GPX-verified`:""} · ${drinkOk(x.r.drink)[1]}</div>
+    <div class="who"><b>${esc(x.r.name||"Rider")}</b> <span class="tier">${tier(x.t).name}</span><div class="sub">${x.went} day${x.went===1?"":"s"} · ${x.wins} win${x.wins===1?"":"s"}${x.gpx?` · ${x.gpx} GPX-verified`:""} · ${drinkOk(x.r.drink)[1]}${x.id===myId&&pendingMine?' · <b style="color:var(--warn)">⏳ pending sync</b>':""}</div>
     ${full&&isOwner&&x.id!==myId&&mode==="live"?`<button class="rm" data-rm="${esc(x.id)}">Remove rider</button>`:""}</div>
     <div class="pts">${x.t}<small>aura</small></div></div>`).join("");
   for(let i=rows.length;i<MAX;i++) h+=`<div class="empty">Spot ${i+1} of ${MAX} is open</div>`; return h; }
@@ -671,7 +708,7 @@ function renderLog(){ if(document.activeElement&&document.activeElement.id==="su
 }
 
 /* ===== LEAGUE ===== */
-function renderLeague(){ $("lBoard").innerHTML=boardHTML(true); treat("lTreat");
+function renderLeague(){ $("lBoard").innerHTML=boardHTML(true); treat("lTreat"); $("lImport").hidden=!(isOwner&&mode==="live");
   const list=DAYS.filter(([id])=>Object.values(riders).some(r=>eff((r.days||{})[id]).st));
   $("lRecaps").innerHTML=!list.length?`<div class="empty">No resort days logged yet. Recaps appear here after Dec 13.</div>`:
     list.slice().reverse().map(([id,,label,place])=>{ const {w}=dayWinners(id);
@@ -691,8 +728,9 @@ function renderLeague(){ $("lBoard").innerHTML=boardHTML(true); treat("lTreat");
 /* ===== GEAR / PROFILE ===== */
 function renderGear(){ const m=me(); const full=Object.keys(riders).length>=MAX;
   $("gTitle").textContent=m?"My profile":"Join the crew";
-  $("gForm").hidden=!m&&(full||!(mode==="live"||mode==="local"));
-  $("gTitle").textContent=m?"My profile":mode==="readonly"?"View only":"Join the crew";
+  $("gForm").hidden=!m&&(full||mode==="connecting");
+  const sc=$("gSync"); sc.hidden=!(m&&pendingMine);
+  if(!sc.hidden){ $("gCode").value=entryCode(); $("gAccess").textContent=access; }
   $("jGo").textContent=m?"Save profile":"Join the crew";
   if(m&&document.activeElement!==$("jName")&&!$("jName").dataset.dirty) $("jName").value=m.name||"";
   $("jEmoji").innerHTML=EMOJI.map(e=>`<button type="button" data-e="${e}" class="${e===form.emoji?"on":""}" aria-label="Avatar ${e}">${e}</button>`).join("");
@@ -704,7 +742,7 @@ function renderGear(){ const m=me(); const full=Object.keys(riders).length>=MAX;
 }
 function renderChip(){ const m=me(); $("meAv").textContent=m?emojiOk(m.emoji):"🏂"; $("meName").textContent=m?m.name:"Join"; }
 function setStatus(){ const n=Object.keys(riders).length;
-  $("aStatus").textContent=mode==="live"?`Live · ${n}/${MAX} riders · each save updates the page for the whole crew`:mode==="readonly"?`View only: ask the owner to invite you by email with “Can edit” access so you can join · ${n}/${MAX} riders`:mode==="local"?"Offline preview: saved on this device only. Open the shared claude.ai link and sign in to compete.":"Connecting to the league…"; }
+  $("aStatus").textContent=mode==="live"?`Live · ${n}/${MAX} riders · each save updates the page for the whole crew`:mode==="pending"?`⏳ Offline sync mode: your entries save on this phone and sync through the commissioner · ${n}/${MAX} riders · ${access}`:mode==="local"?"Offline preview: saved on this device only. Open the shared claude.ai link and sign in to compete.":"Connecting to the league…"; }
 function renderAll(){ setStatus(); renderChip(); renderHome(); renderLog(); renderLeague(); renderGear(); if(parsed) renderGpx(); }
 
 /* ===== save: the league lives inside the page; each save publishes a new version ===== */
@@ -712,7 +750,7 @@ let saveT=null,saving=false,pending=false,baseSrc=null;
 const SS="auraPending", SF="auraFlash";
 function ind(t,cls){ const e=$("saveInd"); if(!t){ e.hidden=true; return; } e.textContent=t; e.className="saveind "+(cls||""); e.hidden=false; }
 function stash(){ const m=me(); if(!m||mode!=="live") return; try{ sessionStorage.setItem(SS,JSON.stringify({id:myId,r:m,sel,hash:location.hash,tries:0})); }catch(e){} }
-function queueSave(ms){ const m=me(); if(!m) return; m.updated=Date.now(); pending=true; stash(); clearTimeout(saveT); saveT=setTimeout(flush,ms||1500); if(mode==="live") ind("Unsaved changes…","wait"); }
+function queueSave(ms){ const m=me(); if(!m) return; m.updated=Date.now(); pending=true; stash(); if(mode==="pending"){ savePending(); renderAll(); } clearTimeout(saveT); saveT=setTimeout(flush,ms||1500); if(mode==="live") ind("Unsaved changes…","wait"); }
 async function getSrc(){ if(baseSrc) return baseSrc;
   for(const u of ["index.html",location.href.split("#")[0]]){ try{ const r=await fetch(u,{cache:"no-store"}); if(r.ok){ const t=await r.text();
     if(/^\s*<!DOCTYPE html>/i.test(t)&&t.split('<script type="application/json" '+'id="league-state">').length===2) return baseSrc=t; } }catch(e){} } return null; }
@@ -721,16 +759,19 @@ function buildDoc(src){ const json=JSON.stringify({v:1,riders}).replace(/</g,"\\
 function failSave(msg){ saving=false; pending=false; try{ sessionStorage.removeItem(SS); }catch(e){} riders=readState(); ind(msg,"bad"); renderAll(); setTimeout(()=>ind(""),9000); }
 async function publishNow(flash){
   if(mode==="local"){ const m=me(); try{ if(m) localStorage.setItem(LS,JSON.stringify(m)); }catch(e){} ind(""); if(flash) toast(flash.msg); return; }
-  if(mode!=="live"||!art){ failSave("Not saved: this view can't save. Open the claude.ai link signed in with your invited email."); return; }
+  if(mode==="pending"||!art){ goPending(); if(flash) toast(flash.msg+" · ⏳ pending sync"); return; }
   saving=true; ind("Saving…","wait"); try{ if(flash) sessionStorage.setItem(SF,JSON.stringify(flash)); }catch(e){}
-  const src=await getSrc(); if(!src){ failSave("Not saved: couldn't read the page source. Reload and try again."); return; }
+  const src=await getSrc(); if(!src){ goPending("page source unavailable"); if(flash) toast(flash.msg+" · ⏳ pending sync"); return; }
   try{ await art.publish(buildDoc(src)); setTimeout(()=>{ if(saving){ saving=false; ind("Saved ✓","ok"); setTimeout(()=>ind(""),2500); } },6000); }
   catch(e){ const c=String((e&&(e.code||e.reason||e.message))||e);
     if(/conflict/i.test(c)){ ind("Someone else just saved. Merging…","wait"); return; }
     try{ sessionStorage.removeItem(SF); }catch(x){}
-    failSave(/not_writer|not_granted|denied|permission/i.test(c)?"Not saved: your access is view-only. Ask the owner to invite your email with “Can edit”.":"Not saved ("+c+"). Try again."); } }
+    goPending("publish refused: "+c.slice(0,60)); if(flash) toast(flash.msg+" · ⏳ pending sync"); } }
+function goPending(why){ saving=false; pending=false; try{ sessionStorage.removeItem(SS); sessionStorage.removeItem(SF); }catch(e){}
+  const was=mode; mode="pending"; if(why) access=access+" · "+why; savePending(); renderAll();
+  if(was==="live"){ ind("Saved on your phone · ⏳ syncs through the commissioner (see Profile)","wait"); setTimeout(()=>ind(""),7000); } else ind(""); }
 async function flush(){ if(saving||!pending) return; pending=false; await publishNow(); }
-function change(fn){ const m=me(); if(!m||mode==="readonly") return; m.days=m.days||{}; const b=seasonScore(m); fn(m); const d=seasonScore(m)-b; if(d) toast(`${d>0?"+":""}${d} aura · ${pickHype(d)}`); renderAll(); queueSave(); }
+function change(fn){ const m=me(); if(!m) return; m.days=m.days||{}; const b=seasonScore(m); fn(m); const d=seasonScore(m)-b; if(d) toast(`${d>0?"+":""}${d} aura · ${pickHype(d)}`); renderAll(); queueSave(); }
 
 /* ===== GPX parsing ===== */
 const R=6371000, rad=x=>x*Math.PI/180;
@@ -848,12 +889,14 @@ $("aJoin").addEventListener("submit",e=>{ e.preventDefault(); const name=$("jNam
   if(Object.entries(riders).some(([id,r])=>id!==myId&&(r.name||"").toLowerCase()===name.toLowerCase())){ toast("That username is taken"); return; }
   const had=!!me(); if(!had&&Object.keys(riders).length>=MAX){ toast("The crew is full"); return; }
   riders[myId]={...(me()||{days:{},prep:{},joined:Date.now()}),name,emoji:form.emoji,drink:form.drink}; delete $("jName").dataset.dirty;
-  if(mode==="readonly"){ riders=readState(); toast("View-only access: you can't join yet"); return; }
   riders[myId].updated=Date.now(); stash(); renderAll(); toast(had?"Saving profile…":"Joining…");
   publishNow(had?{msg:"Profile saved ✓"}:{msg:`Welcome, ${name}. Time to auramaxx.`,confetti:1,hash:"#home"}); });
 $("lBoard").addEventListener("click",async e=>{ const b=e.target.closest("[data-rm]"); if(!b||!isOwner||mode!=="live") return;
   if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Tap again to remove"; return; }
   delete riders[b.dataset.rm]; renderAll(); publishNow({msg:"Rider removed"}); });
+$("gCopy").addEventListener("click",async()=>{ const t=entryCode(); try{ await navigator.clipboard.writeText(t); toast("Entry code copied · paste it in the group chat"); }catch(e){ $("gCode").select(); toast("Select the code and copy it"); } });
+$("lImpBtn").addEventListener("click",()=>{ const list=[]; ($("lCodes").value.match(/AURA1\.[A-Za-z0-9+\/=]+/g)||[]).forEach(c=>{ try{ list.push(JSON.parse(b64d(c.slice(6)))); }catch(e){} });
+  if(!list.length){ toast("No valid entry codes found"); return; } const n=absorb(list,"Imported"); if(!n) toast("Nothing new in those codes"); else $("lCodes").value=""; });
 $("copyBtn").addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(SHARE_URL); $("copyBtn").textContent="✓ Link copied"; setTimeout(()=>$("copyBtn").textContent="Copy invite link",2000); }
   catch(e){ $("copyMsg").innerHTML=`Copy this link: <b style="user-select:all">${SHARE_URL}</b>`; } });
 
@@ -879,7 +922,7 @@ setInterval(()=>{ renderHome(); },30000);
 
 /* ===== start ===== */
 route(); renderAll();
-function goLocal(){ if(mode==="live"||mode==="readonly") return; mode="local"; myId="local";
+function goLocal(){ if(mode==="live"||mode==="pending") return; mode="local"; myId="local";
   try{ const l=JSON.parse(localStorage.getItem(LS)||"null"); if(l&&typeof l==="object") riders.local=l; }catch(e){} renderAll(); }
 function resume(){ /* after a reload caused by any save: re-apply my unsaved edit, show the flash message */
   let p=null,fl=null; try{ p=JSON.parse(sessionStorage.getItem(SS)||"null"); fl=JSON.parse(sessionStorage.getItem(SF)||"null"); }catch(e){}
@@ -892,12 +935,20 @@ function resume(){ /* after a reload caused by any save: re-apply my unsaved edi
   try{ if(!window.claude||typeof window.claude.use!=="function"){ clearTimeout(fb); goLocal(); return; }
     const [user,a]=await Promise.all([window.claude.use("user"),window.claude.use("artifact")]);
     clearTimeout(fb);
-    if(!user){ mode="readonly"; renderAll(); return; }
-    myId=await user.id(); try{ isOwner=!!(await user.isOwner()); }catch(e){}
-    let canEdit=null; try{ canEdit=await user.canEdit(); }catch(e){}
-    art=a; mode=(a&&canEdit!==false)?"live":"readonly";
+    let canEdit=null;
+    if(user){ try{ myId=await user.id(); }catch(e){} try{ isOwner=!!(await user.isOwner()); }catch(e){} try{ canEdit=await user.canEdit(); }catch(e){} }
+    if(!myId){ try{ myId=localStorage.getItem("auraLocalId")||("anon_"+Math.random().toString(36).slice(2,10)); localStorage.setItem("auraLocalId",myId); }catch(e){ myId="anon_"+Date.now(); } }
+    access=`signed in: ${user?"yes":"no"} · edit access: ${canEdit===true?"yes":canEdit===false?"no":"unknown"} · page saving: ${a?"available":"unavailable"}`;
+    art=a; mode=(a&&canEdit!==false)?"live":"pending";
+    try{ const p=JSON.parse(localStorage.getItem(PK)||"null"); if(p&&p.id===myId&&p.r){ const cur=riders[myId];
+      if(!cur||(cur.updated||0)<(p.r.updated||0)){ riders[myId]=p.r; pendingMine=true; } else localStorage.removeItem(PK); } }catch(e){}
     claude.use("assets").then(x=>{ assets=x; renderLog(); }).catch(()=>{});
-    renderAll(); if(mode==="live") resume();
+    claude.use("room").then(r=>{ roomApi=r; access+=` · live relay: ${r?"on":"off"}`; if(!r){ renderGear(); return; }
+      relayPush();
+      if(isOwner&&mode==="live"&&typeof r.onPeers==="function") r.onPeers(ps=>{ const arr=Array.isArray(ps)?ps:Object.values(ps||{});
+        absorb(arr.map(p=>{ const o=p&&(p.presence||p.state||p.data||p); return o&&o.aura; }).filter(Boolean),"Synced"); });
+      renderGear(); }).catch(()=>{});
+    renderAll(); if(mode==="live"){ resume(); if(pendingMine){ pendingMine=false; try{ localStorage.removeItem(PK); }catch(e){} publishNow({msg:"Your saved entries synced ✓"}); } }
   }catch(e){ clearTimeout(fb); goLocal(); } })();
 }
 </script>
