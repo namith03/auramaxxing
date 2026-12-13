@@ -107,7 +107,7 @@ def main():
         dims = nav.pg.evaluate("[document.querySelector('img.cardimg').naturalWidth, document.querySelector('img.cardimg').naturalHeight]")
         check(dims == [1080, 1920], "story card size " + str(dims))
         nav.pg.click('[data-csave="1"]'); nav.pg.wait_for_function("window.__saved_file", timeout=5000)
-        f = nav.pg.evaluate("window.__saved_file"); check(f["name"].endswith("ragged-mountain-2026-12-13.png") and f["size"] > 50000, "saved card " + str(f))
+        f = nav.pg.evaluate("window.__saved_file"); check(f["name"] == "snowmaxxing-ragged-mountain-2026-12-13.png" and f["size"] > 50000, "saved card " + str(f))
         check("Saved" in nav.pg.inner_text("#cardMsg"), "no saved message")
         nav.pg.click('[data-cx="1"]'); check(not nav.pg.evaluate("!!document.getElementById('cardOv')"), "card did not close")
         st = json.loads(re.search(r'id="league-state">(.*?)</script>', v5.read_text(), re.S).group(1))

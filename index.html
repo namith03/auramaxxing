@@ -519,9 +519,9 @@ img.cardimg{object-fit:contain}
   </table></div>
   <div class="card small" style="margin-top:10px">👑 <b>Aura of the Day:</b> the highest score on each resort day wins, and ties share the title. The crew buys the winner's drink (🍺 beer, ☕ coffee or 🫖 chai) on the next resort day.</div>
 
-  <h2>Aura tiers</h2>
-  <div class="ladder"><div><b>NPC</b>0+</div><div><b>Side Character</b>300+</div><div><b>Main Character</b>800+</div><div><b>Aura Farmer</b>1,500+</div><div><b>Certified Auramaxxer</b>2,500+</div><div><b>Mythic Aura</b>4,000+</div></div>
-  <p class="small muted">Tiers are just bragging titles. Rankings go by total aura.</p>
+  <h2>Aura ranks</h2>
+  <div class="ladder"><div><b>Certified Auramaxxer</b>#1 on the board</div><div><b>Main Character</b>#2</div><div><b>Aura Farmer</b>#3</div><div><b>Side Character</b>#4</div><div><b>NPC</b>#5</div></div>
+  <p class="small muted">Your title comes from your place on the leaderboard, so it changes as the standings move. Riders tied on aura share the higher title.</p>
 
   <h2>FAQ</h2>
   <div class="faq">
@@ -601,8 +601,13 @@ function dayWinners(id){ let best=null,w=[]; for(const u in riders){ const e=(ri
 
 let toastT; function toast(m){ const t=$("aToast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),1700); }
 
-const TIERS=[[0,"NPC"],[300,"Side Character"],[800,"Main Character"],[1500,"Aura Farmer"],[2500,"Certified Auramaxxer"],[4000,"Mythic Aura"]];
-function tier(t){ let i=0; TIERS.forEach((x,j)=>{ if(t>=x[0]) i=j; }); const nx=TIERS[i+1]; return {name:TIERS[i][1],next:nx,pct:nx?Math.min(100,Math.max(0,(t-TIERS[i][0])/(nx[0]-TIERS[i][0])*100)):100}; }
+/* rank titles come from leaderboard place (ties share the higher place), not fixed aura ranges */
+const RANKS=["Certified Auramaxxer","Main Character","Aura Farmer","Side Character","NPC"];
+function rankOf(id){ const all=Object.keys(riders).map(u=>({u,t:seasonScore(riders[u])})); const me_=all.find(o=>o.u===id); if(!me_) return null;
+  const higher=all.filter(o=>o.t>me_.t); const place=higher.length+1; const tied=all.some(o=>o.u!==id&&o.t===me_.t);
+  const above=higher.length?Math.min(...higher.map(o=>o.t)):null; const below=all.filter(o=>o.u!==id&&o.t<=me_.t).map(o=>o.t);
+  return {place,tied,name:RANKS[Math.min(place,RANKS.length)-1],toPass:above===null?null:above-me_.t+1,lead:above===null&&below.length?me_.t-Math.max(...below):null,
+    pct:above===null?100:above<=0?0:Math.max(4,Math.min(100,me_.t/above*100))}; }
 const HYPE_UP=["aura secured","main character move","the mountain noticed","clean. very clean.","aura farming season","certified send"];
 const HYPE_DN=["the chairlift humbled you","aura leak detected","that one's going in the group chat","negative aura moment","it happens to legends too"];
 const pickHype=d=>(d>0?HYPE_UP:HYPE_DN)[Math.floor(Math.random()*(d>0?HYPE_UP:HYPE_DN).length)];
@@ -658,8 +663,8 @@ function renderHome(){
   $("hJoin").hidden=!!m||mode==="connecting"||Object.keys(riders).length>=MAX;
   if(m){ const rows=sorted(); const place=rows.findIndex(x=>x.id===myId)+1; const went=DAYS.filter(([d])=>eff((m.days||{})[d]).st==="went").length;
     const wins=DAYS.filter(([d])=>dayWinners(d).w.includes(myId)).length; const prep=Object.values(m.prep||{}).filter(Boolean).length;
-    const T=tier(seasonScore(m)); $("hStats").innerHTML=`<div class="stat aurastat"><b>${seasonScore(m)}</b><span>aura · #${place} of ${rows.length}</span>
-        <div class="tiername">${T.name}</div><div class="bar"><i style="width:${T.pct}%"></i></div><span>${T.next?`${T.next[0]-seasonScore(m)} aura to ${T.next[1]}`:"Max aura. Untouchable."}</span></div>
+    const T=rankOf(myId); $("hStats").innerHTML=`<div class="stat aurastat"><b>${seasonScore(m)}</b><span>aura · #${T.place}${T.tied?" (tied)":""} of ${rows.length}</span>
+        <div class="tiername">${T.name}</div><div class="bar"><i style="width:${T.pct}%"></i></div><span>${T.toPass!==null?`${T.toPass} aura to move up to ${RANKS[Math.max(0,T.place-2)]}`:T.lead?`Leading the crew by ${T.lead} aura 👑`:T.tied?"Tied at the top: next run decides it":"Top of the board"}</span></div>
       <div class="stat"><b>${went}<small style="font-size:.45em;color:var(--muted)">/12</small></b><span>resort days ridden · ${wins} day win${wins===1?"":"s"}</span></div>
       <a class="stat" href="#gear" style="text-decoration:none;color:inherit"><b>${prep}<small style="font-size:.45em;color:var(--muted)">/${PREP_N}</small></b><span>ready-to-ride checklist →</span></a>`;
   } else $("hStats").innerHTML="";
@@ -671,7 +676,7 @@ function sorted(){ return Object.keys(riders).map(id=>({id,r:riders[id],t:season
   gpx:DAYS.filter(([d])=>eff((riders[id].days||{})[d]).src==="gpx").length})).sort((a,b)=>b.t-a.t||b.wins-a.wins); }
 function boardHTML(full){ const rows=sorted();
   let h=rows.map((x,i)=>`<div class="row${x.id===myId?" me":""}${i===0&&x.t>0?" first":""}"><div class="place">${i+1}</div><div class="ava">${emojiOk(x.r.emoji)}</div>
-    <div class="who"><b>${esc(x.r.name||"Rider")}</b> <span class="tier">${tier(x.t).name}</span><div class="sub">${x.went} day${x.went===1?"":"s"} · ${x.wins} win${x.wins===1?"":"s"}${x.gpx?` · ${x.gpx} GPX-verified`:""} · ${drinkOk(x.r.drink)[1]}${x.id===myId&&pendingMine?' · <b style="color:var(--warn)">⏳ pending sync</b>':""}</div>
+    <div class="who"><b>${esc(x.r.name||"Rider")}</b> <span class="tier">${rankOf(x.id).name}</span><div class="sub">${x.went} day${x.went===1?"":"s"} · ${x.wins} win${x.wins===1?"":"s"}${x.gpx?` · ${x.gpx} GPX-verified`:""} · ${drinkOk(x.r.drink)[1]}${x.id===myId&&pendingMine?' · <b style="color:var(--warn)">⏳ pending sync</b>':""}</div>
     ${full&&isOwner&&x.id!==myId&&mode==="live"?`<button class="rm" data-rm="${esc(x.id)}">Remove rider</button>`:""}</div>
     <div class="pts">${x.t}<small>aura</small></div></div>`).join("");
   for(let i=rows.length;i<MAX;i++) h+=`<div class="empty">Spot ${i+1} of ${MAX} is open</div>`; return h; }
@@ -707,7 +712,7 @@ function renderLog(){ if(document.activeElement&&document.activeElement.id==="su
       ${!assets&&mode!=="connecting"?`<p class="small muted" style="margin:6px 0 0">Photo uploads need access to interact with this page on claude.ai.</p>`:""}
       <label class="f" style="margin-top:12px">Day summary: the story, the wipeouts, the vibe
         <textarea id="sumIn" maxlength="600" rows="4" placeholder="First chair at 8:30, Sam ate it off the lift, the blue under the quad was perfect corduroy…">${esc(e.summary||"")}</textarea></label>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn ghost" data-savesum="1" style="min-height:40px;padding:8px 14px">Save summary</button><button type="button" class="btn pink" data-card="1" style="min-height:40px;padding:8px 14px">✨ Story card</button><span class="small muted" id="sumMsg">These become the season collage.</span></div></div>`;
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn ghost" data-savesum="1" style="min-height:40px;padding:8px 14px">Save summary</button><button type="button" class="btn pink" data-card="1" style="min-height:40px;padding:8px 14px">✨ Snowmaxxing card</button><span class="small muted" id="sumMsg">These become the season collage.</span></div></div>`;
     if(e.st&&x.src!=="gpx") h+=`<button type="button" class="rm" data-st="" style="margin-top:12px;border-color:var(--line);color:var(--muted)">Clear this day</button>`;
   }
   $("aLog").innerHTML=h;
@@ -957,7 +962,7 @@ async function drawCard(id,photoIdx){
   glow(900,160,520,"rgba(255,79,154,.28)"); glow(120,1500,620,"rgba(94,231,255,.20)");
   c.fillStyle="rgba(255,255,255,.55)"; for(let i=0;i<70;i++){ const sx=(i*397)%W, sy=(i*613)%900; c.beginPath(); c.arc(sx,sy,(i%3)+1,0,7); c.fill(); }
   /* header */
-  c.textBaseline="alphabetic"; c.font=`900 54px ${DF}`; c.fillStyle="#5ee7ff"; c.fillText("AURA",60,110); const aw=c.measureText("AURA").width;
+  c.textBaseline="alphabetic"; c.font=`900 54px ${DF}`; c.fillStyle="#5ee7ff"; c.fillText("SNOW",60,110); const aw=c.measureText("SNOW").width;
   c.fillStyle="#fff"; c.fillText("MAXXING",60+aw,110); c.fillStyle="#ff4f9a"; c.textAlign="right"; c.fillText("26/27",W-60,110); c.textAlign="left";
   fitFont(c,D[3].toUpperCase(),900,132,DF,W-120); c.fillStyle="#fff"; c.fillText(D[3].toUpperCase(),60,250);
   c.font=`600 36px ${BF}`; c.fillStyle="#a9b6d6"; c.fillText(`${D[2]}${x.src==="gpx"?"  ·  GPX-verified":""}`,60,306);
@@ -966,14 +971,19 @@ async function drawCard(id,photoIdx){
   if(ph.length){ img=await loadImg("/_blob/"+encodeURIComponent(ph[(photoIdx||0)%ph.length].id)); }
   c.save(); rr(c,PX,PY,PW,PH,44); c.clip();
   if(img){ const k=Math.max(PW/img.width,PH/img.height), iw=img.width*k, ih=img.height*k; c.drawImage(img,PX+(PW-iw)/2,PY+(PH-ih)/2,iw,ih); } else drawScene(c,PX,PY,PW,PH);
-  const sh=c.createLinearGradient(0,PY+PH*.45,0,PY+PH); sh.addColorStop(0,"rgba(6,10,20,0)"); sh.addColorStop(1,"rgba(6,10,20,.85)"); c.fillStyle=sh; c.fillRect(PX,PY,PW,PH); c.restore();
+  c.restore();
   c.lineWidth=4; c.strokeStyle="rgba(94,231,255,.55)"; rr(c,PX,PY,PW,PH,44); c.stroke();
   /* aura + crown on the photo */
   const win=dayWinners(id).w.includes(myId);
-  c.font=`900 150px ${DF}`; c.fillStyle="#fff"; c.shadowColor="rgba(94,231,255,.6)"; c.shadowBlur=30; const scTxt=(sc>0?"+":"")+sc;
-  c.fillText(scTxt,PX+40,PY+PH-60); c.shadowBlur=0; const sw=c.measureText(scTxt).width;
-  c.font=`900 56px ${DF}`; c.fillStyle="#5ee7ff"; c.fillText("AURA",PX+56+sw,PY+PH-66);
-  c.font=`44px ${EF}`; c.fillText(emojiOk(m.emoji),PX+44,PY+PH-214); c.font=`800 40px ${BF}`; c.fillStyle="#eef4ff"; c.fillText(String(m.name||""),PX+104,PY+PH-216);
+  /* corner badges: name bottom-left, aura bottom-right, so the photo stays clear */
+  const BH=92, BY=PY+PH-BH-24, pill=(bx,bw)=>{ c.fillStyle="rgba(6,10,20,.66)"; rr(c,bx,BY,bw,BH,BH/2); c.fill(); c.lineWidth=2; c.strokeStyle="rgba(255,255,255,.22)"; rr(c,bx,BY,bw,BH,BH/2); c.stroke(); };
+  let nm=String(m.name||"Rider"); c.font=`800 38px ${BF}`; while(c.measureText(nm).width>330&&nm.length>2) nm=nm.slice(0,-1);
+  const nw=c.measureText(nm).width+108; pill(PX+24,nw);
+  c.font=`40px ${EF}`; c.fillText(emojiOk(m.emoji),PX+50,BY+62); c.font=`800 38px ${BF}`; c.fillStyle="#eef4ff"; c.fillText(nm,PX+108,BY+60);
+  const scTxt=(sc>0?"+":"")+sc; c.font=`900 68px ${DF}`; const sw=c.measureText(scTxt).width; c.font=`900 36px ${DF}`; const aw2=c.measureText("AURA").width;
+  const awid=sw+aw2+70, ax=PX+PW-24-awid; pill(ax,awid);
+  c.font=`900 68px ${DF}`; c.fillStyle=sc<0?"#ff6b6b":"#fff"; c.shadowColor="rgba(94,231,255,.7)"; c.shadowBlur=18; c.fillText(scTxt,ax+28,BY+70); c.shadowBlur=0;
+  c.font=`900 36px ${DF}`; c.fillStyle="#5ee7ff"; c.fillText("AURA",ax+36+sw,BY+66);
   if(win){ c.font=`800 30px ${BF}`; const t="👑 AURA OF THE DAY"; const tw=c.measureText(t).width+44; c.fillStyle="#ffd34d"; rr(c,PX+30,PY+30,tw,62,31); c.fill(); c.fillStyle="#1a1300"; c.fillText(t,PX+52,PY+72); }
   /* run chips */
   let cx=60; const cy=1150; c.font=`800 32px ${BF}`;
@@ -995,21 +1005,21 @@ async function drawCard(id,photoIdx){
     c.font=`700 36px ${BF}`; c.fillStyle="#fff"; let nm=String(o.r.name||"Rider"); while(c.measureText(nm).width>560&&nm.length>2) nm=nm.slice(0,-1); c.fillText(nm,200,ry+46);
     c.font=`900 46px ${DF}`; c.textAlign="right"; c.fillStyle=o.s<0?"#ff6b6b":"#fff"; c.fillText((o.s>0?"+":"")+o.s,W-70,ry+50); c.textAlign="left"; });
   /* footer */
-  c.font=`600 26px ${BF}`; c.fillStyle="#8d9bb8"; c.textAlign="center"; c.fillText("snowboard crew league · season 26/27",W/2,1880); c.textAlign="left";
+  c.font=`600 26px ${BF}`; c.fillStyle="#8d9bb8"; c.textAlign="center"; c.fillText("snowboarding league",W/2,1880); c.textAlign="left";
   return cv; }
 async function openCard(id,idx){
   const m=me(); if(!m) return; const e=(m.days||{})[id]||{}; const ph=Array.isArray(e.photos)?e.photos:[];
   cardState={id,idx:idx||0}; let ov=$("cardOv");
-  if(!ov){ ov=document.createElement("div"); ov.id="cardOv"; ov.className="cardov"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-label","Story card"); document.body.appendChild(ov);
+  if(!ov){ ov=document.createElement("div"); ov.id="cardOv"; ov.className="cardov"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-label","Snowmaxxing card"); document.body.appendChild(ov);
     ov.addEventListener("click",ev=>{ const b=ev.target.closest("button"); if(ev.target===ov||(b&&b.dataset.cx)){ ov.remove(); return; } if(!b) return;
       if(b.dataset.cnext){ openCard(cardState.id,cardState.idx+1); } if(b.dataset.csave) saveCard(b); }); }
   ov.innerHTML=`<div class="cardbox"><div class="cardimg"><span class="small muted">Rendering your card…</span></div></div>`;
   const cv=await drawCard(id,cardState.idx); const blob=await new Promise(r=>cv.toBlob(r,"image/png")); cardState.blob=blob;
   if(!$("cardOv")) return; const url=URL.createObjectURL(blob);
-  ov.innerHTML=`<div class="cardbox"><img class="cardimg" src="${url}" alt="Instagram story card">
+  ov.innerHTML=`<div class="cardbox"><img class="cardimg" src="${url}" alt="Snowmaxxing story card">
     <div class="cardbtns"><button class="btn pink" type="button" data-csave="1">${dl?"Save image":"Save image"}</button>${ph.length>1?`<button class="btn ghost" type="button" data-cnext="1">Next photo (${(cardState.idx%ph.length)+1}/${ph.length})</button>`:""}<button class="btn ghost" type="button" data-cx="1">Close</button></div>
     <p class="small muted" id="cardMsg" style="margin:8px 0 0;text-align:center">${dl?"Save it, then add it to your Instagram story from Photos.":"Long-press the image and choose Save to Photos, then add it to your Instagram story."}</p></div>`; }
-async function saveCard(btn){ const D=DAYS.find(d=>d[0]===cardState.id); const name=`auramaxxing-${D[3].toLowerCase().replace(/[^a-z0-9]+/g,"-")}-${D[1]}.png`;
+async function saveCard(btn){ const D=DAYS.find(d=>d[0]===cardState.id); const name=`snowmaxxing-${D[3].toLowerCase().replace(/[^a-z0-9]+/g,"-")}-${D[1]}.png`;
   const msg=$("cardMsg");
   if(!dl){ msg.textContent="Saving isn't available here: long-press the image and choose Save to Photos."; return; }
   try{ btn.disabled=true; await dl.save({filename:name,data:cardState.blob}); msg.textContent="Saved ✓ Now open Instagram → Your story → pick it from your camera roll."; }

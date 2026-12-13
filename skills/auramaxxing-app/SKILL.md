@@ -57,13 +57,13 @@ The Plan tab states decisions only: no version history, no "what changed" notes,
 
 - **GPX overrides manual** for attendance and the 4 run-difficulty counts. With no GPX, manual entries count. Stunts and lift falls are **always manual**. Implemented in `eff(e)` → `dayScore(e)` → `seasonScore(r)`.
 - **Aura of the Day:** the highest `dayScore` among riders who went (ties share). The crew buys the winner's chosen drink (beer/coffee/chai) on the next resort day. `dayWinners(id)`.
-- Tiers are cosmetic only (`TIERS`): NPC 0, Side Character 300, Main Character 800, Aura Farmer 1500, Certified Auramaxxer 2500, Mythic Aura 4000.
+- Rank titles come from **leaderboard place**, not aura ranges (`RANKS`, `rankOf`): #1 Certified Auramaxxer, #2 Main Character, #3 Aura Farmer, #4 Side Character, #5 NPC. Ties share the higher place (competition ranking: 1,2,2,4). Home shows the aura needed to pass the next rider, or the lead when you're #1.
 - Each overnight day is its own resort day → 12 resort days in `DAYS` (d1–d12).
 
-## Story card (`drawCard` / `openCard`)
-- A 1080×1920 PNG drawn on a canvas, sized for Instagram Stories. It shows: header (AURA**MAXXING** 26/27), the resort in large display type, the date (+ GPX-verified), the day's photo (cover-cropped in a rounded frame, or the drawn mountain scene if there's no photo), the rider's emoji + name, a big `+N AURA` with an ice glow, a gold "👑 AURA OF THE DAY" pill for winners, run chips (green/blue/black/dbl black/stunts/vertical ft), the summary in a pink-barred quote (≤5 lines, ellipsis), the **day leaderboard** (top 5, my row highlighted), and a footer.
-- It opens automatically after **Save summary** (flash `{card:dayId}` survives the save reload). The **✨ Story card** button in the Log opens it any time. "Next photo" cycles through the day's photos.
-- Saving goes through the `downloads` capability (`dl.save({filename:"auramaxxing-<resort>-<date>.png", data: blob})`). In the Claude iOS app that opens the share sheet. Without the capability, the fallback is a long-press on the preview image.
+## Snowmaxxing story card (`drawCard` / `openCard`)
+- A 1080×1920 PNG drawn on a canvas, sized for Instagram Stories. It shows: header (SNOW**MAXXING** 26/27), the resort in large display type, the date (+ GPX-verified), the day's photo (cover-cropped in a rounded frame, or the drawn mountain scene if there's no photo), corner badges that keep the photo clear (emoji + name bottom-left, `+N AURA` bottom-right), a gold "👑 AURA OF THE DAY" pill for winners, run chips (green/blue/black/dbl black/stunts/vertical ft), the summary in a pink-barred quote (≤5 lines, ellipsis), the **day leaderboard** (top 5, my row highlighted), and the footer "snowboarding league".
+- It opens automatically after **Save summary** (flash `{card:dayId}` survives the save reload). The **✨ Snowmaxxing card** button in the Log opens it any time. "Next photo" cycles through the day's photos.
+- Saving goes through the `downloads` capability (`dl.save({filename:"snowmaxxing-<resort>-<date>.png", data: blob})`). In the Claude iOS app that opens the share sheet. Without the capability, the fallback is a long-press on the preview image.
 - Photos load from the same origin (`/_blob/<id>`), so the canvas isn't tainted. Fonts are awaited with `document.fonts.load` before drawing.
 
 ## GPX logic (`parseGpx`)
