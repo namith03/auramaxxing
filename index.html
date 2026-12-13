@@ -988,11 +988,11 @@ async function drawCard(id,photoIdx){
   /* run chips */
   let cx=60; const cy=1150; c.font=`800 32px ${BF}`;
   const chip=(label,col)=>{ const w=c.measureText(label).width+64; c.fillStyle="rgba(255,255,255,.08)"; rr(c,cx,cy,w,60,30); c.fill(); c.fillStyle=col; c.beginPath(); c.arc(cx+28,cy+30,10,0,7); c.fill(); c.fillStyle="#eef4ff"; c.fillText(label,cx+46,cy+41); cx+=w+12; };
-  if(x.st==="went"){ LV.forEach(([k,l,,col],i)=>{ if(x[k]) chip(`${x[k]} ${["green","blue","black","dbl black"][i]}`,["#46e08a","#4aa8ff","#e8eef8","#ff4f9a"][i]); });
-    if(x.s) chip(`${x.s} stunt${x.s>1?"s":""} 🎥`,"#ffd34d"); if(e.gpx&&e.gpx.vft&&cx<760) chip(`${e.gpx.vft.toLocaleString()} ft`,"#b49bff"); }
+  /* no run counts on the card: only stunts, GPX vertical, or a missed day */
+  if(x.st==="went"){ if(x.s) chip(`${x.s} stunt${x.s>1?"s":""} 🎥`,"#ffd34d"); if(e.gpx&&e.gpx.vft) chip(`${e.gpx.vft.toLocaleString()} ft vertical`,"#b49bff"); }
   else if(x.st==="missed") chip("missed it","#ff6b6b");
   /* summary */
-  const sum=(e.summary||"").trim(); let y=1290;
+  const sum=(e.summary||"").trim(); let y=cx>60?1290:1210;
   if(sum){ c.font=`500 42px ${BF}`; const lines=wrapLines(c,"“"+sum+"”",W-170,5); c.fillStyle="#ff4f9a"; rr(c,60,y-38,8,lines.length*58,4); c.fill();
     c.fillStyle="#eef4ff"; lines.forEach((l,i)=>c.fillText(l,96,y+i*58)); y+=lines.length*58+40; }
   else y+=10;
