@@ -44,7 +44,7 @@ a{color:var(--ice)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,a:focus-visible,input:focus-visible,label:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
 .status{font-size:12.5px;color:var(--muted);margin-top:8px}
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:#1b1540;color:#fff;border:1px solid var(--acc);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:30;white-space:normal;max-width:92vw;width:max-content;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);background:#1b1540;color:#fff;border:1px solid var(--acc);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:.25s;pointer-events:none;z-index:70;white-space:normal;max-width:92vw;width:max-content;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 .saveind{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:800;background:#16224a;border:1px solid var(--line);max-width:92vw;text-align:center}
 .saveind.wait{border-color:var(--ice);color:var(--ice)}.saveind.ok{border-color:var(--good);color:var(--good)}.saveind.bad{border-color:var(--bad);color:#ffd6d6;background:#3a1218}
@@ -305,6 +305,11 @@ textarea{background:#0e1630;border:1px solid var(--line);color:var(--ink);border
 .strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}.strip img{height:72px;width:72px;object-fit:cover;border-radius:10px;flex:none;cursor:zoom-in}
 .reel{columns:3 140px;column-gap:8px}.reel figure{margin:0 0 8px;break-inside:avoid;background:var(--panel);border-radius:12px;overflow:hidden}
 .reel img{width:100%;display:block;cursor:zoom-in}.reel figcaption{font-size:12px;color:var(--muted);padding:6px 8px}
+.cardov{position:fixed;inset:0;z-index:55;background:rgba(3,6,14,.92);display:flex;align-items:center;justify-content:center;padding:16px}
+.cardbox{display:flex;flex-direction:column;align-items:center;gap:12px;max-height:100%;width:100%}
+.cardimg{height:min(70vh,1920px);aspect-ratio:9/16;max-width:100%;border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;background:var(--panel)}
+img.cardimg{object-fit:contain}
+.cardbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .lightbox{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
 .lightbox img{max-width:100%;max-height:100%;border-radius:12px}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
@@ -543,7 +548,7 @@ textarea{background:#0e1630;border:1px solid var(--line);color:var(--ink);border
   </div>
 </nav>
 
-<script type="application/json" id="league-state">{"v":1,"riders":{"u_4uSl0uJsujC9TM8JnYSHuw":{"days":{},"drink":"beer","emoji":"🐺","joined":1796580271050,"name":"NamSnow","prep":{"p1":true,"p2":true,"p3":true,"p4":true,"p5":true,"p6":true,"p9":true,"p10":true,"p12":true,"p20":true,"p21":true,"p22":true,"p23":true,"p24":true,"p26":true},"updated":1796673901892}}}</script>
+<script type="application/json" id="league-state">{"v":1,"riders":{"u_4uSl0uJsujC9TM8JnYSHuw":{"days":{},"drink":"beer","emoji":"🐺","joined":1796580271050,"name":"NamSnow","prep":{},"updated":1796582986305}}}</script>
 <script>
 {
 const MAX=5;
@@ -702,7 +707,7 @@ function renderLog(){ if(document.activeElement&&document.activeElement.id==="su
       ${!assets&&mode!=="connecting"?`<p class="small muted" style="margin:6px 0 0">Photo uploads need access to interact with this page on claude.ai.</p>`:""}
       <label class="f" style="margin-top:12px">Day summary: the story, the wipeouts, the vibe
         <textarea id="sumIn" maxlength="600" rows="4" placeholder="First chair at 8:30, Sam ate it off the lift, the blue under the quad was perfect corduroy…">${esc(e.summary||"")}</textarea></label>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn ghost" data-savesum="1" style="min-height:40px;padding:8px 14px">Save summary</button><span class="small muted" id="sumMsg">These become the season collage.</span></div></div>`;
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn ghost" data-savesum="1" style="min-height:40px;padding:8px 14px">Save summary</button><button type="button" class="btn pink" data-card="1" style="min-height:40px;padding:8px 14px">✨ Story card</button><span class="small muted" id="sumMsg">These become the season collage.</span></div></div>`;
     if(e.st&&x.src!=="gpx") h+=`<button type="button" class="rm" data-st="" style="margin-top:12px;border-color:var(--line);color:var(--muted)">Clear this day</button>`;
   }
   $("aLog").innerHTML=h;
@@ -862,12 +867,15 @@ $("aDays").addEventListener("click",e=>{ const b=e.target.closest("[data-day]");
 $("aLog").addEventListener("change",e=>{ if(e.target.id==="phIn"){ addPhotos(e.target.files); e.target.value=""; } });
 $("aLog").addEventListener("input",e=>{ if(e.target.id!=="sumIn") return; const m=me(); if(!m) return; m.days=m.days||{}; const d=m.days[sel]||{}; d.summary=e.target.value.slice(0,600); m.days[sel]=d;
   m.updated=Date.now(); stash(); $("sumMsg").textContent="Not saved yet: tap Save summary (or tap outside the box)."; });
-$("aLog").addEventListener("focusout",e=>{ if(e.target.id==="sumIn"&&me()) { pending=true; flush(); } });
+let sumBtn=false;
+$("aLog").addEventListener("pointerdown",e=>{ if(e.target.closest("[data-savesum],[data-card]")) sumBtn=true; });
+$("aLog").addEventListener("focusout",e=>{ if(e.target.id!=="sumIn"||!me()) return; setTimeout(()=>{ if(sumBtn){ sumBtn=false; return; } pending=true; flush(); },60); });
 $("aLog").addEventListener("click",async e=>{ const b=e.target.closest("button"); if(!b||!isOpen(sel)) return;
   if(b.dataset.delph!==undefined){ const m=me(); const d=m.days[sel]; const i=+b.dataset.delph; const p=d&&d.photos&&d.photos[i]; if(!p) return;
     if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="?"; b.style.background="var(--bad)"; return; }
     d.photos.splice(i,1); try{ if(assets) await assets.delete(p.id); }catch(err){} renderAll(); queueSave(); return; }
-  if(b.dataset.savesum){ pending=true; flush(); return; }
+  if(b.dataset.savesum){ sumBtn=false; clearTimeout(saveT); pending=false; const day=sel; publishNow({msg:"Summary saved ✓",card:day,hash:"#log"}).then(()=>{ if(mode!=="live") openCard(day); }); return; }
+  if(b.dataset.card){ sumBtn=false; openCard(sel); return; }
   if(b.dataset.cleargpx) change(m=>{ const d=m.days[sel]; if(d){ delete d.gpx; d.st="went"; } });
   else if(b.dataset.st!==undefined) change(m=>{ const cur=m.days[sel]||{}; if(!b.dataset.st) delete m.days[sel]; else m.days[sel]={...cur,st:b.dataset.st}; });
   else if(b.dataset.inc||b.dataset.dec) change(m=>{ const k=b.dataset.inc||b.dataset.dec; const d=m.days[sel]||{st:"went"}; d[k]=num(num(d[k])+(b.dataset.inc?1:-1)); m.days[sel]=d; });
@@ -922,6 +930,92 @@ function route(){ let v=(location.hash||"#home").slice(1); if(v==="aura") v="lea
 window.addEventListener("hashchange",route);
 setInterval(()=>{ renderHome(); },30000);
 
+/* ===== Instagram story card (1080x1920) ===== */
+let dl=null, cardState=null;
+function rr(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+function wrapLines(c,text,maxW,maxLines){ const words=String(text).replace(/\s+/g," ").trim().split(" "); const lines=[]; let cur="";
+  for(const w of words){ const t=cur?cur+" "+w:w; if(c.measureText(t).width<=maxW) cur=t; else { if(cur) lines.push(cur); cur=w; if(lines.length===maxLines) break; } }
+  if(lines.length<maxLines&&cur) lines.push(cur);
+  if(lines.length===maxLines&&words.join(" ").length>lines.join(" ").length){ let l=lines[maxLines-1]; while(l&&c.measureText(l+"…").width>maxW) l=l.slice(0,-1); lines[maxLines-1]=l.trimEnd()+"…"; }
+  return lines; }
+function fitFont(c,text,weight,size,family,maxW){ do{ c.font=`${weight} ${size}px ${family}`; size-=4; }while(c.measureText(text).width>maxW&&size>40); }
+function loadImg(src){ return new Promise(res=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>res(null); i.src=src; }); }
+function drawScene(c,x,y,w,h){ const g=c.createLinearGradient(0,y,0,y+h); g.addColorStop(0,"#1b2b6b"); g.addColorStop(1,"#3a2463"); c.fillStyle=g; c.fillRect(x,y,w,h);
+  c.fillStyle="rgba(255,255,255,.85)"; c.beginPath(); c.arc(x+w*.78,y+h*.22,46,0,7); c.fill();
+  const ridge=(pts,col)=>{ c.fillStyle=col; c.beginPath(); c.moveTo(x,y+h); pts.forEach(([px,py])=>c.lineTo(x+px*w,y+py*h)); c.lineTo(x+w,y+h); c.closePath(); c.fill(); };
+  ridge([[0,.62],[.18,.34],[.32,.5],[.5,.22],[.66,.46],[.82,.3],[1,.5]],"#3b4d9a");
+  ridge([[0,.82],[.2,.6],[.38,.74],[.58,.52],[.78,.72],[1,.62]],"#141c40");
+  c.strokeStyle="#5ee7ff"; c.lineWidth=6; c.setLineDash([4,22]); c.lineCap="round"; c.beginPath(); c.moveTo(x+w*.58,y+h*.53); c.bezierCurveTo(x+w*.5,y+h*.7,x+w*.66,y+h*.8,x+w*.55,y+h); c.stroke(); c.setLineDash([]); }
+async function drawCard(id,photoIdx){
+  const m=me(), D=DAYS.find(d=>d[0]===id); const e=(m.days||{})[id]||{}; const x=eff(e); const sc=dayScore(e);
+  const W=1080,H=1920, cv=document.createElement("canvas"); cv.width=W; cv.height=H; const c=cv.getContext("2d");
+  const DF='"Big Shoulders Display",Impact,sans-serif', BF='Inter,system-ui,sans-serif', EF='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  try{ await Promise.all([document.fonts.load(`900 100px "Big Shoulders Display"`),document.fonts.load(`800 40px Inter`),document.fonts.load(`500 40px Inter`)]); }catch(err){}
+  /* background */
+  const bg=c.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#0b1640"); bg.addColorStop(.45,"#140f33"); bg.addColorStop(1,"#060a14"); c.fillStyle=bg; c.fillRect(0,0,W,H);
+  const glow=(gx,gy,r,col)=>{ const g=c.createRadialGradient(gx,gy,0,gx,gy,r); g.addColorStop(0,col); g.addColorStop(1,"rgba(0,0,0,0)"); c.fillStyle=g; c.fillRect(gx-r,gy-r,r*2,r*2); };
+  glow(900,160,520,"rgba(255,79,154,.28)"); glow(120,1500,620,"rgba(94,231,255,.20)");
+  c.fillStyle="rgba(255,255,255,.55)"; for(let i=0;i<70;i++){ const sx=(i*397)%W, sy=(i*613)%900; c.beginPath(); c.arc(sx,sy,(i%3)+1,0,7); c.fill(); }
+  /* header */
+  c.textBaseline="alphabetic"; c.font=`900 54px ${DF}`; c.fillStyle="#5ee7ff"; c.fillText("AURA",60,110); const aw=c.measureText("AURA").width;
+  c.fillStyle="#fff"; c.fillText("MAXXING",60+aw,110); c.fillStyle="#ff4f9a"; c.textAlign="right"; c.fillText("26/27",W-60,110); c.textAlign="left";
+  fitFont(c,D[3].toUpperCase(),900,132,DF,W-120); c.fillStyle="#fff"; c.fillText(D[3].toUpperCase(),60,250);
+  c.font=`600 36px ${BF}`; c.fillStyle="#a9b6d6"; c.fillText(`${D[2]}${x.src==="gpx"?"  ·  GPX-verified":""}`,60,306);
+  /* photo */
+  const PX=60,PY=350,PW=960,PH=760; const ph=Array.isArray(e.photos)?e.photos:[]; let img=null;
+  if(ph.length){ img=await loadImg("/_blob/"+encodeURIComponent(ph[(photoIdx||0)%ph.length].id)); }
+  c.save(); rr(c,PX,PY,PW,PH,44); c.clip();
+  if(img){ const k=Math.max(PW/img.width,PH/img.height), iw=img.width*k, ih=img.height*k; c.drawImage(img,PX+(PW-iw)/2,PY+(PH-ih)/2,iw,ih); } else drawScene(c,PX,PY,PW,PH);
+  const sh=c.createLinearGradient(0,PY+PH*.45,0,PY+PH); sh.addColorStop(0,"rgba(6,10,20,0)"); sh.addColorStop(1,"rgba(6,10,20,.85)"); c.fillStyle=sh; c.fillRect(PX,PY,PW,PH); c.restore();
+  c.lineWidth=4; c.strokeStyle="rgba(94,231,255,.55)"; rr(c,PX,PY,PW,PH,44); c.stroke();
+  /* aura + crown on the photo */
+  const win=dayWinners(id).w.includes(myId);
+  c.font=`900 150px ${DF}`; c.fillStyle="#fff"; c.shadowColor="rgba(94,231,255,.6)"; c.shadowBlur=30; const scTxt=(sc>0?"+":"")+sc;
+  c.fillText(scTxt,PX+40,PY+PH-60); c.shadowBlur=0; const sw=c.measureText(scTxt).width;
+  c.font=`900 56px ${DF}`; c.fillStyle="#5ee7ff"; c.fillText("AURA",PX+56+sw,PY+PH-66);
+  c.font=`44px ${EF}`; c.fillText(emojiOk(m.emoji),PX+44,PY+PH-214); c.font=`800 40px ${BF}`; c.fillStyle="#eef4ff"; c.fillText(String(m.name||""),PX+104,PY+PH-216);
+  if(win){ c.font=`800 30px ${BF}`; const t="👑 AURA OF THE DAY"; const tw=c.measureText(t).width+44; c.fillStyle="#ffd34d"; rr(c,PX+30,PY+30,tw,62,31); c.fill(); c.fillStyle="#1a1300"; c.fillText(t,PX+52,PY+72); }
+  /* run chips */
+  let cx=60; const cy=1150; c.font=`800 32px ${BF}`;
+  const chip=(label,col)=>{ const w=c.measureText(label).width+64; c.fillStyle="rgba(255,255,255,.08)"; rr(c,cx,cy,w,60,30); c.fill(); c.fillStyle=col; c.beginPath(); c.arc(cx+28,cy+30,10,0,7); c.fill(); c.fillStyle="#eef4ff"; c.fillText(label,cx+46,cy+41); cx+=w+12; };
+  if(x.st==="went"){ LV.forEach(([k,l,,col],i)=>{ if(x[k]) chip(`${x[k]} ${["green","blue","black","dbl black"][i]}`,["#46e08a","#4aa8ff","#e8eef8","#ff4f9a"][i]); });
+    if(x.s) chip(`${x.s} stunt${x.s>1?"s":""} 🎥`,"#ffd34d"); if(e.gpx&&e.gpx.vft&&cx<760) chip(`${e.gpx.vft.toLocaleString()} ft`,"#b49bff"); }
+  else if(x.st==="missed") chip("missed it","#ff6b6b");
+  /* summary */
+  const sum=(e.summary||"").trim(); let y=1290;
+  if(sum){ c.font=`500 42px ${BF}`; const lines=wrapLines(c,"“"+sum+"”",W-170,5); c.fillStyle="#ff4f9a"; rr(c,60,y-38,8,lines.length*58,4); c.fill();
+    c.fillStyle="#eef4ff"; lines.forEach((l,i)=>c.fillText(l,96,y+i*58)); y+=lines.length*58+40; }
+  else y+=10;
+  /* day leaderboard */
+  const rows=Object.keys(riders).map(u=>({u,r:riders[u],s:dayScore((riders[u].days||{})[id]),st:eff((riders[u].days||{})[id]).st})).filter(o=>o.st).sort((a,b)=>b.s-a.s).slice(0,5);
+  const top=Math.max(y,1880-70-rows.length*76-30); c.font=`800 40px ${DF}`; c.fillStyle="#5ee7ff"; c.fillText("DAY LEADERBOARD",60,top);
+  rows.forEach((o,i)=>{ const ry=top+24+i*76; if(o.u===myId){ c.fillStyle="rgba(94,231,255,.14)"; rr(c,44,ry,W-88,66,20); c.fill(); }
+    c.font=`900 44px ${DF}`; c.fillStyle=i===0?"#ffd34d":"#8d9bb8"; c.fillText(String(i+1),70,ry+50);
+    c.font=`40px ${EF}`; c.fillText(emojiOk(o.r.emoji),130,ry+48);
+    c.font=`700 36px ${BF}`; c.fillStyle="#fff"; let nm=String(o.r.name||"Rider"); while(c.measureText(nm).width>560&&nm.length>2) nm=nm.slice(0,-1); c.fillText(nm,200,ry+46);
+    c.font=`900 46px ${DF}`; c.textAlign="right"; c.fillStyle=o.s<0?"#ff6b6b":"#fff"; c.fillText((o.s>0?"+":"")+o.s,W-70,ry+50); c.textAlign="left"; });
+  /* footer */
+  c.font=`600 26px ${BF}`; c.fillStyle="#8d9bb8"; c.textAlign="center"; c.fillText("snowboard crew league · season 26/27",W/2,1880); c.textAlign="left";
+  return cv; }
+async function openCard(id,idx){
+  const m=me(); if(!m) return; const e=(m.days||{})[id]||{}; const ph=Array.isArray(e.photos)?e.photos:[];
+  cardState={id,idx:idx||0}; let ov=$("cardOv");
+  if(!ov){ ov=document.createElement("div"); ov.id="cardOv"; ov.className="cardov"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-label","Story card"); document.body.appendChild(ov);
+    ov.addEventListener("click",ev=>{ const b=ev.target.closest("button"); if(ev.target===ov||(b&&b.dataset.cx)){ ov.remove(); return; } if(!b) return;
+      if(b.dataset.cnext){ openCard(cardState.id,cardState.idx+1); } if(b.dataset.csave) saveCard(b); }); }
+  ov.innerHTML=`<div class="cardbox"><div class="cardimg"><span class="small muted">Rendering your card…</span></div></div>`;
+  const cv=await drawCard(id,cardState.idx); const blob=await new Promise(r=>cv.toBlob(r,"image/png")); cardState.blob=blob;
+  if(!$("cardOv")) return; const url=URL.createObjectURL(blob);
+  ov.innerHTML=`<div class="cardbox"><img class="cardimg" src="${url}" alt="Instagram story card">
+    <div class="cardbtns"><button class="btn pink" type="button" data-csave="1">${dl?"Save image":"Save image"}</button>${ph.length>1?`<button class="btn ghost" type="button" data-cnext="1">Next photo (${(cardState.idx%ph.length)+1}/${ph.length})</button>`:""}<button class="btn ghost" type="button" data-cx="1">Close</button></div>
+    <p class="small muted" id="cardMsg" style="margin:8px 0 0;text-align:center">${dl?"Save it, then add it to your Instagram story from Photos.":"Long-press the image and choose Save to Photos, then add it to your Instagram story."}</p></div>`; }
+async function saveCard(btn){ const D=DAYS.find(d=>d[0]===cardState.id); const name=`auramaxxing-${D[3].toLowerCase().replace(/[^a-z0-9]+/g,"-")}-${D[1]}.png`;
+  const msg=$("cardMsg");
+  if(!dl){ msg.textContent="Saving isn't available here: long-press the image and choose Save to Photos."; return; }
+  try{ btn.disabled=true; await dl.save({filename:name,data:cardState.blob}); msg.textContent="Saved ✓ Now open Instagram → Your story → pick it from your camera roll."; }
+  catch(err){ const c=err&&err.code; msg.textContent=c==="declined"?"Not saved.":c==="host_unavailable"?"This app can't save files: open the link in your browser, or long-press the image to save it.":"Couldn't save. Long-press the image and choose Save to Photos."; }
+  finally{ btn.disabled=false; } }
+
 /* ===== keep scroll position across save reloads ===== */
 const SK="auraScroll"; let scrollT=null, restored=false;
 function rememberScroll(){ try{ sessionStorage.setItem(SK,JSON.stringify({h:location.hash||"#home",y:Math.round(scrollY),t:Date.now()})); }catch(e){} }
@@ -943,7 +1037,7 @@ function resume(){ /* after a reload caused by any save: re-apply my unsaved edi
     if(!cur||(cur.updated||0)<(p.r.updated||0)){ if((p.tries||0)>=3){ sessionStorage.removeItem(SS); ind("Couldn't save after 3 tries. Make the change again.","bad"); return; }
       riders[myId]=p.r; p.tries=(p.tries||0)+1; try{ sessionStorage.setItem(SS,JSON.stringify(p)); }catch(e){} renderAll(); publishNow(fl); return; }
     sessionStorage.removeItem(SS); }
-  if(fl){ sessionStorage.removeItem(SF); if(riders[myId]){ toast(fl.msg); if(fl.confetti) confetti(); if(fl.hash&&location.hash!==fl.hash) location.hash=fl.hash; } } }
+  if(fl){ sessionStorage.removeItem(SF); if(riders[myId]){ toast(fl.msg); if(fl.confetti) confetti(); if(fl.hash&&location.hash!==fl.hash) location.hash=fl.hash; if(fl.card){ sel=fl.card; renderLog(); setTimeout(()=>openCard(fl.card),300); } } } }
 (async()=>{ const fb=setTimeout(goLocal,10000);
   try{ if(!window.claude||typeof window.claude.use!=="function"){ clearTimeout(fb); goLocal(); return; }
     const [user,a]=await Promise.all([window.claude.use("user"),window.claude.use("artifact")]);
@@ -956,6 +1050,7 @@ function resume(){ /* after a reload caused by any save: re-apply my unsaved edi
     try{ const p=JSON.parse(localStorage.getItem(PK)||"null"); if(p&&p.id===myId&&p.r){ const cur=riders[myId];
       if(!cur||(cur.updated||0)<(p.r.updated||0)){ riders[myId]=p.r; pendingMine=true; } else localStorage.removeItem(PK); } }catch(e){}
     claude.use("assets").then(x=>{ assets=x; renderLog(); }).catch(()=>{});
+    claude.use("downloads").then(x=>{ dl=x; }).catch(()=>{});
     claude.use("room").then(r=>{ roomApi=r; access+=` · live relay: ${r?"on":"off"}`; if(!r){ renderGear(); return; }
       relayPush();
       if(isOwner&&mode==="live"&&typeof r.onPeers==="function") r.onPeers(ps=>{ const arr=Array.isArray(ps)?ps:Object.values(ps||{});

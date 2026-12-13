@@ -5,7 +5,7 @@ claude.use("artifact").publish(html) and all open views reload to the new versio
 This test mocks that runtime: publish() captures the HTML, and the test "reloads" by
 opening the published HTML in the same tab (sessionStorage survives, like a real reload).
 
-Scenarios: owner sees seeded rider · friend joins · wrong-resort GPX refused · GPX + stunt + photo + summary ·
+Scenarios: owner sees seeded rider · friend joins · wrong-resort GPX refused · GPX + stunt + photo + summary → story card + photo + summary ·
 save collision (conflict) is merged · view-only friend can't join · refused save shows
 an error and no false "welcome".
 
@@ -18,7 +18,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "tests" / "data"
 TMP = pathlib.Path(tempfile.mkdtemp())
 # Serve pages over http (like claude.ai serves https): file:// pages lose sessionStorage on reload in headless Chromium.
-BASE = TMP / "base.html"; shutil.copy(ROOT / "index.html", BASE)
+BASE = TMP / "base.html"
+# Fixed fixture: tests never depend on the crew's real league data embedded in index.html
+FIXTURE = '{"v":1,"riders":{"u_4uSl0uJsujC9TM8JnYSHuw":{"days":{},"drink":"beer","emoji":"🐺","joined":1796580271050,"name":"NamSnow","prep":{},"updated":1796582986305}}}'
+BASE.write_text(re.sub(r'(<script type="application/json" id="league-state">)[\s\S]*?(</script>)',
+                       lambda m: m.group(1) + FIXTURE + m.group(2), (ROOT / "index.html").read_text(), count=1))
 _srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(TMP)))
 _srv.RequestHandlerClass.log_message = lambda *a: None
 threading.Thread(target=_srv.serve_forever, daemon=True).start()
@@ -35,9 +39,10 @@ def mock(uid, can_edit=True, fail=None):
    if(conflictOnce){ sessionStorage.setItem("__c","1"); window.__conflict=true; const e=new Error("conflict"); e.code="conflict"; throw e; }
    window.__published=html; }};
  const assets={upload:async()=>({id:"img"+Date.now()+(n++)}),delete:async()=>{}};
+ const downloads={save:async(r)=>{ window.__saved_file={name:r.filename,size:r.data.size}; return {status:"saved"}; }};
  const room={presence:(p)=>{ window.__presence=p; }, onPeers:(fn)=>{ window.__peersCb=fn; }};
  const user={id:async()=>CFG.uid,isOwner:async()=>CFG.uid==="u_4uSl0uJsujC9TM8JnYSHuw",canEdit:async()=>CFG.canEdit,can:async()=>CFG.canEdit};
- window.claude={use:async(name)=>({artifact,user,assets,room})[name]||null};
+ window.claude={use:async(name)=>({artifact,user,assets,room,downloads})[name]||null};
  window.fetch=async()=>({ok:true,text:async()=>await window.getSrc()});
 })();""" % json.dumps({"uid": uid, "canEdit": can_edit, "fail": fail})
 
@@ -52,8 +57,11 @@ class Tab:
         self.pg.expose_function("getSrc", lambda: self.cur.read_text())
         self.pg.add_init_script(mock(uid, **kw))
     def open(self, path, hash="#home"):
-        self.cur = path
-        self.pg.goto(url(path) + hash); self.pg.reload(); self.pg.wait_for_timeout(400)  # always a real reload
+        same = getattr(self, "_opened", None) == path
+        self.cur = path; self._opened = path
+        self.pg.goto(url(path) + hash)
+        if same: self.pg.reload()   # same file + new #hash is not a navigation: force one real reload
+        self.pg.wait_for_timeout(400)
     def reload_published(self, hash="#home"):
         """Simulate the platform reload after a successful publish."""
         try: self.pg.wait_for_function("window.__published", timeout=15000)
@@ -93,11 +101,19 @@ def main():
         nav.pg.click("#gpxApply"); v2 = nav.reload_published("#log")
         nav.pg.click('[data-inc="s"]'); v3 = nav.reload_published("#log")
         nav.pg.set_input_files("#phIn", [str(DATA / "photo-sample.jpg")]); v4 = nav.reload_published("#log")
-        nav.pg.fill("#sumIn", "Pats was icy but fun"); nav.pg.click('[data-savesum="1"]'); v5 = nav.reload_published("#log")
+        nav.pg.fill("#sumIn", "Ragged was icy but fun"); nav.pg.click('[data-savesum="1"]'); v5 = nav.reload_published("#log")
+        # story card opens by itself after the summary save, renders 1080x1920, and saves through downloads
+        nav.pg.wait_for_selector("img.cardimg", timeout=15000)
+        dims = nav.pg.evaluate("[document.querySelector('img.cardimg').naturalWidth, document.querySelector('img.cardimg').naturalHeight]")
+        check(dims == [1080, 1920], "story card size " + str(dims))
+        nav.pg.click('[data-csave="1"]'); nav.pg.wait_for_function("window.__saved_file", timeout=5000)
+        f = nav.pg.evaluate("window.__saved_file"); check(f["name"].endswith("ragged-mountain-2026-12-13.png") and f["size"] > 50000, "saved card " + str(f))
+        check("Saved" in nav.pg.inner_text("#cardMsg"), "no saved message")
+        nav.pg.click('[data-cx="1"]'); check(not nav.pg.evaluate("!!document.getElementById('cardOv')"), "card did not close")
         st = json.loads(re.search(r'id="league-state">(.*?)</script>', v5.read_text(), re.S).group(1))
         d = st["riders"]["u_naveen"]["days"]["d1"]
         check(d["gpx"]["n"] == {"g": 2, "b": 2, "k": 1, "d": 1}, "gpx counts " + str(d.get("gpx")))
-        check(d.get("s") == 1 and len(d.get("photos", [])) == 1 and d.get("summary") == "Pats was icy but fun", "day entry " + str(d))
+        check(d.get("s") == 1 and len(d.get("photos", [])) == 1 and d.get("summary") == "Ragged was icy but fun", "day entry " + str(d))
         check("390" in nav.board(), "score should be 290 GPX + 100 stunt")
         check("NamSnow" in json.dumps(st), "other rider lost during saves")
 

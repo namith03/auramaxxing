@@ -21,7 +21,7 @@ python tests/e2e.py             # must print "e2e OK"
 ```
 The league data lives **inside the page** (`<script id="league-state">`). Each save republishes the page through claude.ai's artifact runtime (`window.claude.use("artifact" | "user" | "assets")`), so saving only works on the published link. Friends whose claude.ai access can't publish still play: their entries wait on their phone (⏳ pending sync) and reach the page when the owner has the app open (live relay), or via an entry code the owner imports.
 
-> ⚠️ **Before publishing a code change, copy the live page's `league-state` JSON into `index.html`.** The repo copy is a snapshot, and publishing it as-is would roll back the crew's scores.
+> ⚠️ **Before publishing a code change, copy the live page's `league-state` JSON into `index.html`.** The repo copy holds only a placeholder league (no real crew data is committed), and publishing it as-is would wipe the crew's scores.
 
 ## Changing the app
 1. Load the skill (`skills/auramaxxing-app/SKILL.md`) in Claude, or read it yourself.

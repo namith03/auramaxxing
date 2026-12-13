@@ -17,7 +17,7 @@ A friends league for 5 snowboarders from Framingham, MA, riding the 2026–27 In
 4. **Phone first.** Test at 360–390px wide. Tap targets ≥44px, inputs 16px, nothing wider than the screen.
 5. **Run `python tests/e2e.py` before publishing.** If you change scoring or DAYS, update the expected numbers in the test in the same change.
 6. **Republish to the same slug** (never create a new artifact). The link is already shared with the crew.
-7. **⚠️ Carry the live league data over on every code publish.** The scores live *inside the page* in `<script type="application/json" id="league-state">`. Before publishing a code change, `read_artifact` the live page, copy its `league-state` JSON into your `index.html`, then publish. Publishing the repo copy as-is would roll back everyone's scores to the repo snapshot.
+7. **The repo never holds the crew's real league data** (names, summaries, photo ids). `index.html` in git carries a placeholder `league-state`. **⚠️ Carry the live league data over on every code publish.** The scores live *inside the page* in `<script type="application/json" id="league-state">`. Before publishing a code change, `read_artifact` the live page, copy its `league-state` JSON into your `index.html`, then publish. Publishing the repo copy as-is would roll back everyone's scores to the repo snapshot.
 
 ## Season plan (single source of truth = the Plan tab)
 Indy Pass: 2 free days per resort, 25% off a 3rd. Indy Base blackout windows 2026–27: **Dec 19–Jan 3, Jan 16–18, Feb 13–15** (Indy+ has none).
@@ -60,6 +60,12 @@ The Plan tab states decisions only: no version history, no "what changed" notes,
 - Tiers are cosmetic only (`TIERS`): NPC 0, Side Character 300, Main Character 800, Aura Farmer 1500, Certified Auramaxxer 2500, Mythic Aura 4000.
 - Each overnight day is its own resort day → 12 resort days in `DAYS` (d1–d12).
 
+## Story card (`drawCard` / `openCard`)
+- A 1080×1920 PNG drawn on a canvas, sized for Instagram Stories. It shows: header (AURA**MAXXING** 26/27), the resort in large display type, the date (+ GPX-verified), the day's photo (cover-cropped in a rounded frame, or the drawn mountain scene if there's no photo), the rider's emoji + name, a big `+N AURA` with an ice glow, a gold "👑 AURA OF THE DAY" pill for winners, run chips (green/blue/black/dbl black/stunts/vertical ft), the summary in a pink-barred quote (≤5 lines, ellipsis), the **day leaderboard** (top 5, my row highlighted), and a footer.
+- It opens automatically after **Save summary** (flash `{card:dayId}` survives the save reload). The **✨ Story card** button in the Log opens it any time. "Next photo" cycles through the day's photos.
+- Saving goes through the `downloads` capability (`dl.save({filename:"auramaxxing-<resort>-<date>.png", data: blob})`). In the Claude iOS app that opens the share sheet. Without the capability, the fallback is a long-press on the preview image.
+- Photos load from the same origin (`/_blob/<id>`), so the canvas isn't tainted. Fonts are awaited with `document.fonts.load` before drawing.
+
 ## GPX logic (`parseGpx`)
 - Reads `<trkpt>` lat/lon/ele/time, sorted by time. Elevation is smoothed with a ±3-point moving average.
 - Runs are found with 25 m hysteresis (peak → trough). A run counts if it drops ≥40 m.
@@ -100,7 +106,7 @@ Save flow (`/* ===== save ===== */`):
 
 Capability declaration (keep exactly unless asked):
 ```json
-{"artifact":{}, "user":{}, "assets":{"upload":"interact"}, "room":{},
+{"artifact":{}, "user":{}, "assets":{"upload":"interact"}, "room":{}, "downloads":true,
  "db":{"rules":[{"path":"riders","read":"view","write":"owner"},{"path":"riders/{self}","read":"view","write":"interact"}]}}
 ```
 The artifact's sharing is **public** (anyone with the link can view). Tool calls that publish or declare need `shared_live:"public"` and `artifact_title:"Auramaxxing 26/27"`. Friends must be invited **by email with Can edit** to save. Photos: ≤5 per day, downscaled client-side to 1600px JPEG, uploaded with `assets.upload`, served at `/_blob/<id>`.
