@@ -187,17 +187,18 @@ details.src summary{cursor:pointer;color:var(--muted);font-weight:700;font-size:
 
 <h2>Schedule</h2>
 <div class="sched">
-  <div class="trip"><div class="n">1</div><div><div class="d">SUN DEC 13 · SEASON OPENER</div><div class="r">Pats Peak, NH</div>
-    <div class="tags"><span class="pill">~1h15 drive</span><span class="pill warn">Reservation required</span><span class="pill good">No blackout</span></div></div></div>
-  <div class="trip"><div class="n">2</div><div><div class="d">SUN DEC 20 · OPTIONAL</div><div class="r">Waterville Valley, NH</div>
+  <div class="trip"><div class="n">1</div><div><div class="d">SUN DEC 13 · SEASON OPENER</div><div class="r">Ragged Mountain, NH</div>
+    <div class="tags"><span class="pill">~1h45 drive</span><span class="pill good">No reservation needed</span><span class="pill good">Not a holiday</span></div>
+    <div class="x">Indy Pass: just check in at Guest Services when you arrive.</div></div></div>
+  <div class="trip"><div class="n">2</div><div><div class="d">SUN DEC 20</div><div class="r">Waterville Valley, NH</div>
     <div class="tags"><span class="pill">~2h15 drive</span><span class="pill good">No Indy blackouts here</span></div>
-    <div class="x">If we skip this one, Sat Mar 20 at West Mountain, NY becomes trip 10b.</div></div></div>
-  <div class="trip rest"><div class="n">—</div><div><div class="d">DEC 19 – JAN 3 · HOLIDAY BLACKOUT</div><div class="small muted">No trips. Wax and tune the boards.</div></div></div>
+    <div class="x">Inside the Christmas blackout window, but Waterville has no Indy blackouts, so it's fine for both Indy Base and Indy+.</div></div></div>
+  <div class="trip rest"><div class="n">—</div><div><div class="d">DEC 21 – JAN 3 · HOLIDAY BLACKOUT</div><div class="small muted">No trips. Wax and tune the boards.</div></div></div>
   <div class="trip"><div class="n">3</div><div><div class="d">SAT JAN 9</div><div class="r">Berkshire East, MA</div>
     <div class="tags"><span class="pill">~1h50 drive</span><span class="pill warn">Reservation required</span><span class="pill good">No blackout</span></div></div></div>
   <div class="trip rest"><div class="n">—</div><div><div class="d">SAT JAN 16 · MLK WEEKEND</div><div class="small muted">Rest week. Use it as the backup date if a trip gets rained out.</div></div></div>
-  <div class="trip"><div class="n">4</div><div><div class="d">SAT JAN 23</div><div class="r">Ragged Mountain, NH</div>
-    <div class="tags"><span class="pill">~1h45 drive</span><span class="pill">Check reservations</span><span class="pill warn">Blackouts not posted yet</span></div></div></div>
+  <div class="trip"><div class="n">4</div><div><div class="d">SAT JAN 23</div><div class="r">Pats Peak, NH</div>
+    <div class="tags"><span class="pill">~1h15 drive</span><span class="pill warn">Reservation required</span><span class="pill good">No blackout</span></div></div></div>
   <div class="trip ov"><div class="n">5</div><div><div class="d">SAT–SUN JAN 30–31 · OVERNIGHT #1</div><div class="r">Smugglers' Notch, VT</div>
     <div class="tags"><span class="pill">~3h45 drive</span><span class="pill warn">Reservation required (both days)</span><span class="pill good">No blackout</span><span class="pill acc">Uses both Indy days</span></div>
     <div class="x">Stay slopeside or in Jeffersonville/Stowe. Book a group lesson for Saturday morning.</div></div></div>
@@ -224,7 +225,7 @@ details.src summary{cursor:pointer;color:var(--muted);font-weight:700;font-size:
     <ul class="small"><li>Christmas/NYE: <b>Dec 19 – Jan 3</b></li><li>MLK weekend: <b>Jan 16–18</b></li><li>Presidents' weekend: <b>Feb 13–15</b></li></ul>
     <p class="small muted" style="margin:8px 0 0">No trip falls in these windows. Before each trip, check that resort's Indy page.</p></div>
   <div class="card tcard"><h3>Reservations</h3><p class="small" style="margin:0">Book on the resort's Indy page as soon as the trip is confirmed. Weekends fill up.</p>
-    <ul class="small"><li>Required: <b>Pats Peak, Berkshire East, Smuggs, Catamount, Magic</b></li><li>Encouraged: <b>Cannon</b></li><li>Not needed: <b>Waterville</b>. Check Ragged, Black and Loveland before going.</li></ul></div>
+    <ul class="small"><li>Required: <b>Pats Peak, Berkshire East, Smuggs, Catamount, Magic</b></li><li>Encouraged: <b>Cannon</b></li><li>Not needed: <b>Ragged</b> (check in at Guest Services) and <b>Waterville</b>. Check Black and Loveland before going.</li></ul></div>
 </div>
 
 <h2>Weather playbook</h2>
@@ -471,7 +472,7 @@ textarea{background:#0e1630;border:1px solid var(--line);color:var(--ink);border
   <h2>Try it: a demo day</h2>
   <div class="demo">
     <span class="tag">DEMO · NOTHING HERE SAVES</span>
-    <div class="lh"><div><div class="t">Pats Peak</div><div class="small muted">Sun Dec 13 · unlocked at 7:00 AM</div></div><div class="dt" id="dmTot">0<small>day aura</small></div></div>
+    <div class="lh"><div><div class="t">Ragged Mountain</div><div class="small muted">Sun Dec 13 · unlocked at 7:00 AM</div></div><div class="dt" id="dmTot">0<small>day aura</small></div></div>
     <div class="seg"><button type="button" data-dst="went" id="dmWent">🏂 I went (+100)</button><button type="button" data-dst="missed" id="dmMiss">😴 Missed (−100)</button></div>
     <div class="stats-grid" id="dmStats"></div>
     <div class="mem"><h3>📸 Memories from today <span class="muted small">3/5 photos</span></h3>
@@ -551,10 +552,10 @@ const EMOJI=["🐺","🦊","🐧","🦅","🐻","🐙","🦖","🐼","🐯","�
 const DRINKS=[["beer","🍺 Beer"],["coffee","☕ Coffee"],["chai","🫖 Chai"]];
 /* id, date, label, resort, [lat,lon] list (any match) */
 const DAYS=[
-  ["d1","2026-12-13","Sun Dec 13","Pats Peak",[[43.170,-71.812]]],
+  ["d1","2026-12-13","Sun Dec 13","Ragged Mountain",[[43.483,-71.843]]],
   ["d2","2026-12-20","Sun Dec 20","Waterville Valley",[[43.954,-71.520]]],
   ["d3","2027-01-09","Sat Jan 9","Berkshire East",[[42.621,-72.876]]],
-  ["d4","2027-01-23","Sat Jan 23","Ragged Mountain",[[43.483,-71.843]]],
+  ["d4","2027-01-23","Sat Jan 23","Pats Peak",[[43.170,-71.812]]],
   ["d5","2027-01-30","Sat Jan 30","Smuggs · day 1",[[44.588,-72.790]]],
   ["d6","2027-01-31","Sun Jan 31","Smuggs · day 2",[[44.588,-72.790]]],
   ["d7","2027-02-06","Sat Feb 6","Cannon",[[44.157,-71.699]]],

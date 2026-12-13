@@ -1,6 +1,9 @@
 import math, datetime, random
 random.seed(1)
-lat0,lon0=43.170,-71.812; base=330.0; top=560.0
+import sys
+# usage: python tests/make_sample_gpx.py [ragged|pats]
+RES={'ragged':(43.483,-71.843,'tests/data/ragged-sample.gpx'),'pats':(43.170,-71.812,'tests/data/pats-peak-sample.gpx')}
+lat0,lon0,OUT=RES[sys.argv[1] if len(sys.argv)>1 else 'ragged']; base=330.0; top=560.0
 t=datetime.datetime(2026,12,13,14,0,0)  # 9:00 local (UTC-5)
 pts=[]; x=0.0; e=base
 def add(dx,de,dt):
@@ -17,4 +20,4 @@ for g in plan:
     for i in range(20): add(0,0,3)  # lift line
 xml=['<?xml version="1.0"?><gpx version="1.1" creator="test"><trk><trkseg>']
 for la,lo,el,tt in pts: xml.append(f'<trkpt lat="{la:.6f}" lon="{lo:.6f}"><ele>{el:.1f}</ele><time>{tt.strftime("%Y-%m-%dT%H:%M:%SZ")}</time></trkpt>')
-xml.append('</trkseg></trk></gpx>'); open('tests/data/pats-peak-sample.gpx','w').write("\n".join(xml)); print(len(pts))
+xml.append('</trkseg></trk></gpx>'); open(OUT,'w').write("\n".join(xml)); print(len(pts))

@@ -5,7 +5,7 @@ claude.use("artifact").publish(html) and all open views reload to the new versio
 This test mocks that runtime: publish() captures the HTML, and the test "reloads" by
 opening the published HTML in the same tab (sessionStorage survives, like a real reload).
 
-Scenarios: owner sees seeded rider · friend joins · GPX + stunt + photo + summary ·
+Scenarios: owner sees seeded rider · friend joins · wrong-resort GPX refused · GPX + stunt + photo + summary ·
 save collision (conflict) is merged · view-only friend can't join · refused save shows
 an error and no false "welcome".
 
@@ -88,6 +88,8 @@ def main():
         # 3. GPX + stunt + photo + summary, each saved via publish/reload
         nav.pg.goto(url(v1) + "#gpx"); nav.pg.wait_for_timeout(300)
         nav.pg.set_input_files("#gpxIn", str(DATA / "pats-peak-sample.gpx")); nav.pg.wait_for_timeout(400)
+        check(nav.pg.is_disabled("#gpxApply") and "km away" in nav.pg.inner_text("#gpxOut"), "GPX from the wrong resort must be refused")
+        nav.pg.set_input_files("#gpxIn", str(DATA / "ragged-sample.gpx")); nav.pg.wait_for_timeout(400)
         nav.pg.click("#gpxApply"); v2 = nav.reload_published("#log")
         nav.pg.click('[data-inc="s"]'); v3 = nav.reload_published("#log")
         nav.pg.set_input_files("#phIn", [str(DATA / "photo-sample.jpg")]); v4 = nav.reload_published("#log")

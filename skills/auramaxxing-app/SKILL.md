@@ -8,7 +8,7 @@ description: Use when changing, extending, debugging or republishing the Auramax
 A friends league for 5 snowboarders from Framingham, MA, riding the 2026–27 Indy Pass season. One self-contained HTML file (`index.html`) published as a claude.ai artifact. Every change must keep the look, voice, data shape and scoring identical unless the owner explicitly asks to change them.
 
 - Live artifact: https://claude.ai/artifact/PAD7zRAThgF7YamFsMcaYF · slug `b37236c7-9bd2-4172-aee6-e48e889e4f30` · title `Auramaxxing 26/27`
-- Repo: `index.html` (the app), `tests/e2e.py` (must pass: owner, friend join, GPX/photo/summary, save collision, view-only friend via entry code, refused save via live relay, help demo), `tests/data/` (sample GPX + photo), `skills/auramaxxing-app/SKILL.md` (this file)
+- Repo: `index.html` (the app), `tests/e2e.py` (must pass: owner, friend join, GPX/photo/summary, save collision, view-only friend via entry code, refused save via live relay, help demo), `tests/data/` (Ragged + Pats sample GPX, photo; regenerate with `tests/make_sample_gpx.py ragged|pats`), `skills/auramaxxing-app/SKILL.md` (this file)
 
 ## Golden rules
 1. **One file, no build step.** HTML + CSS + vanilla JS in `index.html`. No frameworks. Fonts only from Google Fonts (Big Shoulders Display + Inter). No remote images; the artifact CSP blocks them.
@@ -24,12 +24,12 @@ Indy Pass: 2 free days per resort, 25% off a 3rd. Indy Base blackout windows 202
 
 | # | Date | Resort | Drive | Reservation | Base blackout |
 |---|---|---|---|---|---|
-| 1 | Sun Dec 13 | Pats Peak, NH | ~1h15 | Required | Clear |
-| 2 | Sun Dec 20 (optional) | Waterville Valley, NH | ~2h15 | — | Clear (no Indy blackouts) |
-| — | Dec 19–Jan 3 | Holiday blackout, no trips | | | |
+| 1 | Sun Dec 13 | Ragged Mountain, NH | ~1h45 | Not needed (check in at Guest Services) | Not a holiday |
+| 2 | Sun Dec 20 | Waterville Valley, NH | ~2h15 | — | Clear (no Indy blackouts) |
+| — | Dec 21–Jan 3 | Holiday blackout, no trips | | | |
 | 3 | Sat Jan 9 | Berkshire East, MA | ~1h50 | Required | Clear |
 | — | Sat Jan 16 | MLK rest week / rain-out backup | | | |
-| 4 | Sat Jan 23 | Ragged Mountain, NH | ~1h45 | Check | Not posted |
+| 4 | Sat Jan 23 | Pats Peak, NH | ~1h15 | Required | Clear |
 | 5 | Sat–Sun Jan 30–31 | Smugglers' Notch, VT (overnight #1, both Indy days) | ~3h45 | Required | Clear |
 | 6 | Sat Feb 6 | Cannon, NH | ~2h30 | Encouraged | Not posted |
 | — | Feb 13–19 | Presidents' + MA vacation rest week / backup | | | |
@@ -38,7 +38,7 @@ Indy Pass: 2 free days per resort, 25% off a 3rd. Indy Base blackout windows 202
 | 9 | Fri–Sat Mar 5–6 | Loveland, CO (overnight #2, fly BOS→DEN; backup Jay Peak VT Mar 6–7) | fly | — | Not posted |
 | 10 | Sat Mar 13 | Black Mountain, NH (finale + awards) | ~2h50 | — | Not posted |
 
-If Dec 20 is skipped: Sat Mar 20 at West Mountain, NY. Backups: Bousquet MA (no blackouts, no reservation), Mohawk CT, Tenney, McIntyre, Dartmouth Skiway NH, West Mountain NY, Bolton Valley VT. Allied (25% off, not free): Gore, Belleayre, Whiteface.
+Change log: Dec 13 moved from Pats Peak to Ragged (crew decision), and Pats took Ragged's Jan 23 slot. Backups: Bousquet MA (no blackouts, no reservation), Mohawk CT, Tenney, McIntyre, Dartmouth Skiway NH, West Mountain NY, Bolton Valley VT. Allied (25% off, not free): Gore, Belleayre, Whiteface.
 Weather: strong El Niño, so New England is milder and mixed and Colorado is snowier. Swap rules: rain/thaw → snowmaking resorts (Pats, Ragged, Berkshire East, Waterville); 8"+ up north → move Magic/Cannon earlier; below 0°F + wind → Cannon to Waterville/Ragged; ice storm → next rest week.
 The Plan tab states decisions only: no version history, no "what changed" notes, no options left open. To change the plan, edit the `#v-plan` markup and keep `DAYS` (below) in sync.
 
